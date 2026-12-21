@@ -17,9 +17,20 @@ class ApiException implements Exception {
 class ApiUser {
   final int id;
   final String name, email;
-  ApiUser(this.id, this.name, this.email);
-  factory ApiUser.fromJson(Map<String, dynamic> j) => ApiUser(j['id'] as int, j['name'] as String, j['email'] as String);
-  Map<String, dynamic> toJson() => {'id': id, 'name': name, 'email': email};
+  final Map<String, dynamic>? location; // {lat, lng, tz, label}
+  final String? googleEmail;
+  ApiUser(this.id, this.name, this.email, {this.location, this.googleEmail});
+  factory ApiUser.fromJson(Map<String, dynamic> j) => ApiUser(
+        j['id'] as int,
+        j['name'] as String,
+        j['email'] as String,
+        location: j['location'] == null ? null : Map<String, dynamic>.from(j['location'] as Map),
+        googleEmail: j['google'] == null ? null : (j['google'] as Map)['email'] as String?,
+      );
+  Map<String, dynamic> toJson() => {
+        'id': id, 'name': name, 'email': email, 'location': location,
+        'google': googleEmail == null ? null : {'email': googleEmail},
+      };
 }
 
 class RemoteTeam {
@@ -78,6 +89,24 @@ class ApiClient {
     await _storage.write(key: _tokenKey, value: token);
     await _storage.write(key: _userKey, value: jsonEncode(user!.toJson()));
   }
+
+  Future<ApiUser> _saveUser(Map<String, dynamic> r) async {
+    user = ApiUser.fromJson(Map<String, dynamic>.from(r['user'] as Map));
+    await _storage.write(key: _userKey, value: jsonEncode(user!.toJson()));
+    return user!;
+  }
+
+  Future<ApiUser> me() async => _saveUser(await _req('GET', '/me'));
+  Future<ApiUser> setLocation(double lat, double lng, String tz, String label) async =>
+      _saveUser(await _req('PUT', '/me/location', {'lat': lat, 'lng': lng, 'tz': tz, 'label': label}));
+  Future<ApiUser> clearLocation() async => _saveUser(await _req('DELETE', '/me/location'));
+  Future<String> googleConnectUrl() async => (await _req('POST', '/google/connect'))['url'] as String;
+  Future<ApiUser> googleDisconnect() async => _saveUser(await _req('DELETE', '/google'));
+  Future<int> googleSync() async => (await _req('POST', '/google/sync'))['synced'] as int? ?? 0;
+  Future<Map<String, dynamic>> day(String date, String tz) =>
+      _req('GET', '/day?date=${Uri.encodeQueryComponent(date)}&tz=${Uri.encodeQueryComponent(tz)}');
+  Future<Map<String, dynamic>> overview(String date, String tz, Map<String, String> prayers) =>
+      _req('POST', '/ai/overview', {'date': date, 'tz': tz, 'prayers': prayers});
 
   Future<void> clear() async {
     token = null;

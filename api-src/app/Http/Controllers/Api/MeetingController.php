@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\MeetingRequest;
 use App\Mail\MeetingInvite;
 use App\Models\Meeting;
+use App\Services\GoogleCalendar;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
@@ -49,7 +50,17 @@ class MeetingController extends Controller
 
         $sent = ($v['send'] ?? false) ? $this->sendInvites($request, $meeting) : 0;
 
-        return response()->json(['data' => $meeting->fresh()->toApi(), 'emails_sent' => $sent], 201);
+        // Add to the organizer's Google Calendar if connected. Never fail the meeting because of Google.
+        $googleError = null;
+        if ($user->google_connected_at) {
+            try {
+                app(GoogleCalendar::class)->push($user, $meeting);
+            } catch (\RuntimeException $e) {
+                $googleError = $e->getMessage();
+            }
+        }
+
+        return response()->json(['data' => $meeting->fresh()->toApi(), 'emails_sent' => $sent, 'google_error' => $googleError], 201);
     }
 
     public function show(Request $request, Meeting $meeting): JsonResponse
@@ -62,6 +73,9 @@ class MeetingController extends Controller
     public function destroy(Request $request, Meeting $meeting): JsonResponse
     {
         $this->owner($request, $meeting);
+        if ($meeting->google_event_id && $request->user()->google_connected_at) {
+            rescue(fn () => app(GoogleCalendar::class)->remove($request->user(), $meeting), report: false);
+        }
         $meeting->delete();
 
         return response()->json(['ok' => true]);

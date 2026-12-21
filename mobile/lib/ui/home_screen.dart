@@ -6,6 +6,7 @@ import '../engine/engine.dart';
 import '../state/app_state.dart';
 import 'account_screen.dart';
 import 'member_sheet.dart';
+import 'my_day_screen.dart';
 
 const _okBg = Color(0xFFE3F4EA);
 const _ok = Color(0xFF1F8A5B);
@@ -26,6 +27,15 @@ class HomeScreen extends StatelessWidget {
           title: const Text('SalahSlot', style: TextStyle(fontWeight: FontWeight.w800)),
           backgroundColor: Colors.transparent,
           actions: [
+            if (state.user != null)
+              IconButton(
+                icon: const Icon(Icons.today),
+                tooltip: 'My day',
+                onPressed: () => Navigator.push(
+                  context,
+                  MaterialPageRoute<void>(builder: (_) => MyDayScreen(state: state)),
+                ),
+              ),
             TextButton.icon(
               icon: Icon(state.user == null ? Icons.login : Icons.cloud_done),
               label: Text(state.user == null ? 'Sign in' : 'Teams'),

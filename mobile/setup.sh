@@ -14,11 +14,16 @@ flutter --version
 step "Generate android/ and web/ (existing lib/ and test/ are kept)"
 flutter create . --project-name salahslot --org com.avinertech --platforms android,web
 
-step "Patch Android: internet permission, app name, minSdk 23"
+step "Patch Android: internet + location permission, app name, minSdk 23, https links"
 MANIFEST=android/app/src/main/AndroidManifest.xml
 grep -q 'android.permission.INTERNET' "$MANIFEST" || \
   sed -i 's#<application#<uses-permission android:name="android.permission.INTERNET"/>\n    <application#' "$MANIFEST"
 sed -i 's#android:label="[^"]*"#android:label="SalahSlot"#' "$MANIFEST"
+grep -q 'ACCESS_COARSE_LOCATION' "$MANIFEST" || \
+  sed -i 's#<application#<uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION"/>\n    <application#' "$MANIFEST"
+# url_launcher on Android 11+: declare that we open https links
+grep -q 'android.intent.action.VIEW' "$MANIFEST" || \
+  sed -i 's#</manifest>#    <queries><intent><action android:name="android.intent.action.VIEW"/><data android:scheme="https"/></intent></queries>\n</manifest>#' "$MANIFEST"
 for G in android/app/build.gradle.kts android/app/build.gradle; do
   [[ -f "$G" ]] || continue
   sed -i -E 's/minSdk = flutter\.minSdkVersion/minSdk = 23/; s/minSdkVersion flutter\.minSdkVersion/minSdkVersion 23/' "$G"

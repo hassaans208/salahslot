@@ -182,3 +182,19 @@ dialog ul { padding-left: 18px; }
   .strip { grid-template-columns: 1fr; }
   .hero { padding-top: 24px; }
 }
+
+/* ---------- My day ---------- */
+.tiny { font-size: .75rem; margin: 10px 0 0; }
+.day-actions { margin-top: 0; }
+.ai { background: var(--bg-2); border: 1px solid var(--line); border-radius: 12px; padding: 14px; margin-top: 10px; }
+.ai h3 { margin: 0 0 4px; font-size: 1rem; }
+.ai p { margin: 0 0 8px; }
+.ai ul { margin: 6px 0 0; padding-left: 18px; }
+.ai .warn { color: var(--partink); }
+.ev { display: flex; gap: 10px; padding: 8px 0; border-top: 1px solid var(--line); font-size: .92rem; }
+.ev:first-child { border-top: none; }
+.ev time { font-variant-numeric: tabular-nums; color: var(--muted); min-width: 92px; }
+.ev .tag { font-size: .72rem; padding: 1px 7px; border-radius: 999px; background: var(--okbg); color: var(--ok); margin-left: 6px; }
+.ev .tag.g { background: var(--part); color: var(--partink); }
+.skeleton { height: 70px; border-radius: 12px; background: linear-gradient(90deg, var(--bg-2), var(--line), var(--bg-2)); background-size: 200% 100%; animation: sk 1.2s infinite; margin-top: 10px; }
+@keyframes sk { to { background-position: -200% 0; } }

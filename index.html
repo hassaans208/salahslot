@@ -97,6 +97,22 @@
           <div id="best" class="best"></div>
         </div>
 
+        <div class="card" id="dayCard" hidden>
+          <div class="card-head">
+            <h2 class="card-title">My day <small id="dayDate" class="muted"></small></h2>
+            <button id="aiBtn" class="small-btn" type="button">✨ AI overview</button>
+          </div>
+          <div class="row-actions day-actions">
+            <button id="locBtn" class="ghost small-btn" type="button">📍 Use my location</button>
+            <button id="gBtn" class="ghost small-btn" type="button">Connect Google Calendar</button>
+            <button id="gSync" class="ghost small-btn" type="button" hidden>Sync now</button>
+          </div>
+          <p id="dayInfo" class="muted small"></p>
+          <div id="aiOut"></div>
+          <div id="dayList"></div>
+          <p class="muted tiny">AI overview sends meeting titles, names, cities and times to Google Gemini. Never emails or links.</p>
+        </div>
+
         <div class="card" id="meetingsWrap" hidden>
           <h2 class="card-title">Upcoming meetings</h2>
           <div id="meetings"></div>

@@ -41,6 +41,14 @@ export const api = {
     const r = await request('POST', '/auth/login', { email, password, device_name: 'web' });
     session.save(r.token, r.user); return r.user;
   },
+  async me() { const r = await request('GET', '/me'); session.save(session.token, r.user); return r.user; },
+  setLocation: (loc) => request('PUT', '/me/location', loc).then((r) => { session.save(session.token, r.user); return r.user; }),
+  clearLocation: () => request('DELETE', '/me/location').then((r) => { session.save(session.token, r.user); return r.user; }),
+  googleConnect: () => request('POST', '/google/connect').then((r) => r.url),
+  googleDisconnect: () => request('DELETE', '/google').then((r) => { session.save(session.token, r.user); return r.user; }),
+  googleSync: () => request('POST', '/google/sync'),
+  day: (date, tz) => request('GET', `/day?date=${encodeURIComponent(date)}&tz=${encodeURIComponent(tz)}`),
+  overview: (date, tz, prayers) => request('POST', '/ai/overview', { date, tz, prayers }),
   async logout() { try { await request('POST', '/auth/logout'); } finally { session.clear(); } },
   teams: () => request('GET', '/teams').then((r) => r.data),
   createTeam: (name, data) => request('POST', '/teams', { name, data }).then((r) => r.data),

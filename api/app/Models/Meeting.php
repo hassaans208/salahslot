@@ -7,7 +7,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class Meeting extends Model
 {
-    protected $fillable = ['team_id', 'title', 'starts_at', 'length', 'link', 'view_tz', 'attendees', 'invites_sent_at'];
+    protected $fillable = ['team_id', 'title', 'starts_at', 'length', 'link', 'view_tz', 'attendees', 'invites_sent_at', 'google_event_id'];
 
     protected function casts(): array
     {
@@ -46,6 +46,7 @@ class Meeting extends Model
             'view_tz' => $this->view_tz,
             'attendees' => $this->attendees,
             'invites_sent_at' => $this->invites_sent_at?->toIso8601ZuluString(),
+            'in_google_calendar' => $this->google_event_id !== null,
         ];
     }
 }

@@ -1,6 +1,9 @@
 <?php
 
 use App\Http\Controllers\Api\AuthController;
+use App\Http\Controllers\Api\DayController;
+use App\Http\Controllers\Api\GoogleController;
+use App\Http\Controllers\Api\LocationController;
 use App\Http\Controllers\Api\MeetingController;
 use App\Http\Controllers\Api\TeamController;
 use Illuminate\Support\Facades\Route;
@@ -14,6 +17,7 @@ Route::prefix('v1')->group(function () {
     });
 
     Route::get('shared/{token}', [TeamController::class, 'shared'])->middleware('throttle:60,1');
+    Route::get('google/callback', [GoogleController::class, 'callback'])->middleware('throttle:20,1');
 
     Route::middleware('auth:sanctum')->group(function () {
         Route::get('me', [AuthController::class, 'me']);
@@ -26,5 +30,15 @@ Route::prefix('v1')->group(function () {
 
         Route::apiResource('meetings', MeetingController::class)->only(['index', 'store', 'show', 'destroy']);
         Route::post('meetings/{meeting}/send', [MeetingController::class, 'send'])->middleware('throttle:10,1');
+
+        Route::put('me/location', [LocationController::class, 'update']);
+        Route::delete('me/location', [LocationController::class, 'destroy']);
+
+        Route::post('google/connect', [GoogleController::class, 'connect']);
+        Route::delete('google', [GoogleController::class, 'disconnect']);
+        Route::post('google/sync', [GoogleController::class, 'sync'])->middleware('throttle:5,1');
+
+        Route::get('day', [DayController::class, 'show'])->middleware('throttle:30,1');
+        Route::post('ai/overview', [DayController::class, 'overview'])->middleware('throttle:10,1');
     });
 });

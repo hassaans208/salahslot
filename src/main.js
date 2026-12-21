@@ -1,6 +1,6 @@
 import './style.css';
 import { CITIES, METHODS, findCity } from './cities.js';
-import { scoreDay, bestSlots, toIcs, PRAYER_LABEL, zoned } from './engine.js';
+import { scoreDay, bestSlots, toIcs, PRAYER_LABEL, zoned, prayerTimes } from './engine.js';
 import { api, session } from './api.js';
 
 const $ = (s) => document.querySelector(s);
@@ -166,7 +166,7 @@ function bindControls() {
   $('#after').value = state.opts.after;
   for (const k of ['jumuah', 'ramadan', 'weekendOff']) $(`#${k}`).checked = state.opts[k];
   $('#hideIdle').checked = state.hideIdle;
-  $('#date').oninput = (e) => { state.date = e.target.value || today; update(); };
+  $('#date').oninput = (e) => { state.date = e.target.value || today; update(); renderDayCard(); $('#aiOut').innerHTML = ''; loadDay(); };
   $('#viewTz').oninput = (e) => { state.viewTz = e.target.value; update(); };
   $('#length').oninput = (e) => { state.length = +e.target.value; update(); };
   $('#after').oninput = (e) => { state.opts.after = +e.target.value; update(); };
@@ -202,6 +202,7 @@ function renderAccount() {
     teams.map((t) => `<option value="${t.id}" ${t.id === state.currentTeamId ? 'selected' : ''}>${esc(t.name)}</option>`).join('');
   $('#myTeams').disabled = !u;
   $('#meetingsWrap').hidden = !u;
+  renderDayCard();
   $('#dlgSchedule').textContent = u ? 'Schedule' : 'Sign in to schedule';
 }
 
@@ -218,6 +219,8 @@ async function refreshTeams() {
     } else if (teams.length) loadRemoteTeam(teams[0]);
     else await pushTeam('My team');
     syncReady = true;
+    try { await api.me(); } catch { /* keep cached profile */ }
+    renderDayCard(); loadDay();
     note(`Synced ✓ ${hm(zoned(Date.now(), browserTz))}`);
     await refreshMeetings();
   } catch (e) { note(e.status ? e.message : 'Offline, saved on this device'); }
@@ -348,6 +351,115 @@ $('#dlgSchedule').onclick = async () => {
   } catch (e) { $('#dlgNote').textContent = e.message; }
   finally { $('#dlgSchedule').disabled = false; }
 };
+
+// ---- My day: location, Google Calendar, AI overview ----
+function nearestCity(lat, lng) {
+  const rad = (d) => (d * Math.PI) / 180;
+  let best = CITIES[0], bestD = Infinity;
+  for (const c of CITIES) {
+    const a = Math.sin(rad(c.lat - lat) / 2) ** 2 + Math.cos(rad(lat)) * Math.cos(rad(c.lat)) * Math.sin(rad(c.lng - lng) / 2) ** 2;
+    const d = 2 * 6371 * Math.asin(Math.sqrt(a));
+    if (d < bestD) { bestD = d; best = c; }
+  }
+  return { city: best, km: Math.round(bestD) };
+}
+
+/** The user's own prayer times for the planner date: from saved location, else the first person's city. */
+function myPrayers() {
+  const u = session.user;
+  const city = u?.location ? nearestCity(u.location.lat, u.location.lng).city : findCity(state.members[0]?.city);
+  const me = state.members.find((m) => m.city === city.id) || { city: city.id, method: city.method, madhab: city.madhab };
+  const t = prayerTimes(me, state.date);
+  return Object.fromEntries(Object.entries(t).map(([k, v]) => [k, hm(zoned(v, dayTz()))]));
+}
+const dayTz = () => session.user?.location?.tz || browserTz;
+
+function renderDayCard() {
+  const u = session.user;
+  $('#dayCard').hidden = !u;
+  if (!u) return;
+  $('#dayDate').textContent = `· ${state.date}`;
+  $('#locBtn').textContent = u.location ? `📍 ${u.location.label || 'Location set'} · clear` : '📍 Use my location';
+  $('#gBtn').textContent = u.google ? `Google: ${u.google.email} · disconnect` : 'Connect Google Calendar';
+  $('#gSync').hidden = !u.google;
+}
+
+async function loadDay() {
+  if (!session.token) return;
+  try {
+    const d = await api.day(state.date, dayTz());
+    renderDayList(d);
+  } catch (e) { $('#dayInfo').textContent = e.message; }
+}
+
+function renderDayList(d) {
+  const items = [
+    ...d.meetings.map((m) => ({ t: m.local_start, title: m.title, tag: 'SalahSlot', g: false, link: m.link })),
+    ...d.events.filter((e) => !e.from_salahslot).map((e) => ({ t: e.all_day ? 'all day' : `${e.local_start}–${e.local_end}`, title: e.title, tag: 'Google', g: true })),
+  ].sort((a, b) => (a.t === 'all day' ? -1 : b.t === 'all day' ? 1 : a.t.localeCompare(b.t)));
+  $('#dayInfo').textContent = d.google?.error ? d.google.error : (items.length ? '' : 'Nothing scheduled for this day.');
+  $('#dayList').innerHTML = items.map((i) => `<div class="ev"><time>${esc(i.t)}</time><div>${esc(i.title)}<span class="tag ${i.g ? 'g' : ''}">${i.tag}</span></div></div>`).join('');
+}
+
+$('#aiBtn').onclick = async () => {
+  $('#aiBtn').disabled = true;
+  $('#aiOut').innerHTML = '<div class="skeleton"></div>';
+  try {
+    const r = await api.overview(state.date, dayTz(), myPrayers());
+    const o = r.overview;
+    $('#aiOut').innerHTML = `<div class="ai">
+      <h3>${esc(o.headline)}</h3><p>${esc(o.summary)}</p>
+      ${o.conflicts?.length ? `<p class="warn"><b>Watch out:</b></p><ul>${o.conflicts.map((c) => `<li class="warn">${esc(c)}</li>`).join('')}</ul>` : ''}
+      ${o.suggestions?.length ? `<p><b>Suggestions</b></p><ul>${o.suggestions.map((c) => `<li>${esc(c)}</li>`).join('')}</ul>` : ''}
+    </div>`;
+    renderDayList(r);
+  } catch (e) { $('#aiOut').innerHTML = `<p class="err">${esc(e.message)}</p>`; }
+  finally { $('#aiBtn').disabled = false; }
+};
+
+$('#locBtn').onclick = async () => {
+  if (session.user?.location) { await api.clearLocation(); renderDayCard(); return toast('Location removed'); }
+  if (!navigator.geolocation) return toast('Location is not available in this browser');
+  navigator.geolocation.getCurrentPosition(async (pos) => {
+    const { latitude: lat, longitude: lng } = pos.coords;
+    const near = nearestCity(lat, lng);
+    try {
+      await api.setLocation({ lat, lng, tz: browserTz, label: `Near ${near.city.name}` });
+      renderDayCard();
+      toast(`Location saved: near ${near.city.name}`);
+      const first = state.members[0];
+      if (first && first.city !== near.city.id && confirm(`Set ${first.name}'s city to ${near.city.name}?`)) {
+        Object.assign(first, defaultMember(first.name, near.city.id), { name: first.name, email: first.email });
+        renderMembers(); update();
+      }
+      loadDay();
+    } catch (e) { toast(e.message); }
+  }, () => toast('Location permission was denied'), { enableHighAccuracy: false, timeout: 10000, maximumAge: 600000 });
+};
+
+$('#gBtn').onclick = async () => {
+  try {
+    if (session.user?.google) {
+      if (!confirm('Disconnect Google Calendar? Events already added stay in your calendar.')) return;
+      await api.googleDisconnect(); renderDayCard(); loadDay(); return toast('Google Calendar disconnected');
+    }
+    location.href = await api.googleConnect();
+  } catch (e) { toast(e.message); }
+};
+$('#gSync').onclick = async () => {
+  try { const r = await api.googleSync(); toast(`${r.synced} meeting${r.synced === 1 ? '' : 's'} synced to Google Calendar`); loadDay(); }
+  catch (e) { toast(e.message); }
+};
+
+// Back from Google's consent screen
+(function googleReturn() {
+  const q = new URLSearchParams(location.search);
+  const g = q.get('google'); if (!g) return;
+  history.replaceState(null, '', location.pathname);
+  if (g === 'connected') setTimeout(() => toast('Google Calendar connected. Your meetings will appear there.'), 300);
+  else if (g === 'denied') setTimeout(() => toast('Google Calendar was not connected'), 300);
+  else setTimeout(() => toast(q.get('message') || 'Google Calendar could not be connected'), 300);
+})();
 
 state = load();
 if (location.hash) history.replaceState(null, '', location.pathname); // keep URL clean after import

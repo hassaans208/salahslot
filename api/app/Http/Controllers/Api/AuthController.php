@@ -49,7 +49,7 @@ class AuthController extends Controller
 
     public function me(Request $request): JsonResponse
     {
-        return response()->json(['user' => $request->user()->only('id', 'name', 'email')]);
+        return response()->json(['user' => $request->user()->toApi()]);
     }
 
     public function logout(Request $request): JsonResponse
@@ -67,8 +67,11 @@ class AuthController extends Controller
         if (! Hash::check($request->input('password'), $user->password)) {
             throw ValidationException::withMessages(['password' => 'Wrong password.']);
         }
+        if ($user->google_connected_at) {
+            rescue(fn () => app(\App\Services\GoogleCalendar::class)->disconnect($user), report: false);
+        }
         $user->tokens()->delete();
-        $user->delete(); // teams cascade
+        $user->delete(); // teams + meetings cascade
 
         return response()->json(['ok' => true]);
     }
@@ -77,7 +80,7 @@ class AuthController extends Controller
     {
         return [
             'token' => $user->createToken($device)->plainTextToken,
-            'user' => $user->only('id', 'name', 'email'),
+            'user' => $user->toApi(),
         ];
     }
 }
