@@ -8,6 +8,8 @@ import { CITIES, METHODS, findCity } from '../src/cities.js';
 import { scoreDay, zoned } from '../src/engine.js';
 
 const SITE = 'https://salahslot.avinertech.cloud';
+const CONTACT = 'support@avinertech.cloud'; // change to an inbox you read
+const EFFECTIVE = 'December 22, 2026';
 const DIST = path.resolve('dist');
 const template = fs.readFileSync(path.join(DIST, 'index.html'), 'utf8');
 const today = new Date().toISOString().slice(0, 10);
@@ -220,7 +222,7 @@ urls.push(page({
   intro: 'The same planner in your pocket. Sign in with the same account and your teams and meetings sync with the website.',
   body: `
     <section class="content pair">
-      <p><a class="btn-app big-cta" href="/download/salahslot.apk" rel="nofollow">⬇ Download the APK</a></p>
+      <p><a class="btn-app big-cta" href="/download/salahslot.apk" rel="nofollow" data-track="apk_download" data-track-label="android_page">⬇ Download the APK</a></p>
       <h2>Install in three steps</h2>
       <ol class="steps">
         <li>Open this page on your Android phone and tap <b>Download the APK</b>.</li>
@@ -230,6 +232,107 @@ urls.push(page({
       <p class="muted small">Android 6.0 or newer. To check the file, compare its SHA-256 with <a href="/download/salahslot.apk.sha256" rel="nofollow">salahslot.apk.sha256</a>. Coming to Google Play soon.</p>
     </section>`,
   breadcrumbs: [['SalahSlot', '/'], ['Android app', '/android/']],
+}));
+
+urls.push(page({
+  urlPath: '/privacy/', contentOnly: true,
+  title: 'Privacy Policy | SalahSlot',
+  description: 'How SalahSlot collects, uses, stores, shares and deletes your data, including Google user data from Google Calendar.',
+  h1: 'Privacy policy',
+  intro: `Effective ${EFFECTIVE}. SalahSlot is operated by Aviner Technologies ("we", "us"). This policy explains what data SalahSlot collects, why, and how you control it.`,
+  body: `
+    <section class="content pair legal">
+      <h2>Summary</h2>
+      <ul>
+        <li>The planner works without an account. Without an account, your team stays in your own browser or phone.</li>
+        <li>With an account, we store your teams and meetings so they sync between the website and the Android app.</li>
+        <li>If you connect Google Calendar, we only use it to show your schedule in SalahSlot and to add, update and remove the meetings you schedule in SalahSlot. We never sell Google data, use it for advertising, or send it to AI services.</li>
+        <li>You can disconnect Google or delete your account at any time, and the data is deleted.</li>
+      </ul>
+
+      <h2>1. Data we collect</h2>
+      <h3>Without an account</h3>
+      <p>Team names, cities, working hours and settings are saved only in your browser or on your phone. Share links contain this data inside the link itself and are not stored by us.</p>
+      <h3>With an account</h3>
+      <ul>
+        <li><b>Account:</b> your name, email address and a hashed password.</li>
+        <li><b>Teams:</b> names you enter for people, their cities, working hours, prayer settings and, if you add them, their email addresses (used only to send meeting invites you ask us to send).</li>
+        <li><b>Meetings you schedule:</b> title, time, length, meeting link you paste (for example Google Meet, Microsoft Teams or Zoom) and attendees.</li>
+        <li><b>Location (optional):</b> if you tap "Use my location", we store your approximate position rounded to about 1 km, your time zone and the nearest city name. You can clear it at any time.</li>
+      </ul>
+      <h3>Google user data (only if you connect Google Calendar)</h3>
+      <p>When you choose "Connect Google Calendar", you sign in with Google and grant these permissions:</p>
+      <ul>
+        <li><b>Email address</b> (<code>email</code>, <code>openid</code>): to show which Google account is connected.</li>
+        <li><b>Google Calendar events</b> (<code>https://www.googleapis.com/auth/calendar.events</code>): to read the events on your primary calendar for the day you are viewing, so SalahSlot can show your schedule next to your SalahSlot meetings; and to create, update and delete calendar events for meetings you schedule in SalahSlot.</li>
+      </ul>
+      <p>We store your Google account email and an OAuth refresh token (encrypted at rest). We do <b>not</b> store copies of your Google Calendar events: they are fetched when you open "My day", shown to you, and not saved. For events SalahSlot creates, we store only the Google event ID so we can update or remove that event later.</p>
+
+      <h2>2. How we use Google user data</h2>
+      <ul>
+        <li>To display your Google Calendar events for the selected day inside SalahSlot.</li>
+        <li>To add the meetings you schedule in SalahSlot to your Google Calendar, and to update or remove them when you change or delete the meeting. Google sends no emails for these events.</li>
+      </ul>
+      <p>We do not use Google user data for advertising, we do not sell it, we do not let humans read it (except with your explicit permission, for security reasons, to comply with law, or when it is aggregated and anonymized for internal operations), and we do not use it to develop, improve or train any artificial intelligence or machine learning models. Google Calendar data is <b>never</b> sent to the AI overview feature or any other AI service.</p>
+      <p><b>SalahSlot's use and transfer of information received from Google APIs to any other app will adhere to the <a href="https://developers.google.com/terms/api-services-user-data-policy">Google API Services User Data Policy</a>, including the Limited Use requirements.</b></p>
+
+      <h2>3. AI overview (Google Gemini)</h2>
+      <p>The optional "AI overview" button sends a summary request to the Google Gemini API. It includes only your SalahSlot meetings for that day (meeting titles, times, length, attendee names and cities) and your prayer times. It never includes email addresses, meeting links, or any Google Calendar data. Gemini's processing is governed by Google's Gemini API terms. Summaries are cached on our server until your schedule changes, for at most 7 days.</p>
+
+      <h2>4. Emails we send</h2>
+      <p>When you schedule a meeting and choose "Email invites", we email the attendees you listed with the meeting time in their time zone, the meeting link and a calendar file. We do not use these addresses for anything else.</p>
+
+      <h2>5. Analytics</h2>
+      <p>The website uses Google Analytics 4 to count page views and feature usage (for example "meeting scheduled" or "error happened"). Google signals and ad personalization are turned off, and we do not send names or email addresses to analytics. The Android app does not use analytics.</p>
+
+      <h2>6. Sharing</h2>
+      <p>We do not sell or rent personal data. We share data only with service providers needed to run SalahSlot: our server host, our email delivery provider, Google (Calendar API if you connect it, Gemini API for AI overview, Analytics on the website), or when required by law.</p>
+
+      <h2>7. Storage and security</h2>
+      <p>Data is stored on our server and transmitted over HTTPS. Passwords are hashed and Google refresh tokens are encrypted. Access to production systems is limited to the operator.</p>
+
+      <h2>8. Your controls: revoke and delete</h2>
+      <ul>
+        <li><b>Disconnect Google Calendar:</b> in SalahSlot, open My day and choose "disconnect". We revoke our access with Google and delete the stored token and Google email immediately. You can also remove access at <a href="https://myaccount.google.com/permissions">myaccount.google.com/permissions</a>. Events already added to your calendar stay there unless you delete them.</li>
+        <li><b>Delete your account:</b> on the website (My day → Delete account), in the Android app (Account → Delete account), or by emailing us. This permanently deletes your account, teams, meetings, location and Google connection from our database.</li>
+        <li><b>Clear location:</b> tap your location in My day and choose clear.</li>
+        <li><b>Without an account:</b> clear your browser's site data or uninstall the app.</li>
+      </ul>
+
+      <h2>9. Retention</h2>
+      <p>We keep account data until you delete it. AI summaries are kept for at most 7 days. Server logs are kept for up to 14 days.</p>
+
+      <h2>10. Children</h2>
+      <p>SalahSlot is not directed at children under 13, and we do not knowingly collect their data.</p>
+
+      <h2>11. Changes and contact</h2>
+      <p>We will update this page if our practices change and update the effective date above. Questions or deletion requests: <a href="mailto:${CONTACT}">${CONTACT}</a>.</p>
+    </section>`,
+  breadcrumbs: [['SalahSlot', '/'], ['Privacy policy', '/privacy/']],
+}));
+
+urls.push(page({
+  urlPath: '/terms/', contentOnly: true,
+  title: 'Terms of Service | SalahSlot',
+  description: 'Terms for using the SalahSlot website, Android app and API.',
+  h1: 'Terms of service',
+  intro: `Effective ${EFFECTIVE}. By using SalahSlot you agree to these terms.`,
+  body: `
+    <section class="content pair legal">
+      <h2>The service</h2>
+      <p>SalahSlot helps you find meeting times across time zones that avoid prayer times. It is provided free of charge, "as is", by Aviner Technologies.</p>
+      <h2>Prayer time accuracy</h2>
+      <p>Prayer times are calculated astronomically and may differ by a few minutes from your local mosque. Check important times yourself.</p>
+      <h2>Your account and content</h2>
+      <p>You are responsible for the information you enter, including other people's names and email addresses, and for having permission to send them invites. Don't use SalahSlot to send spam or unlawful content. We may suspend accounts that abuse the service.</p>
+      <h2>Third-party services</h2>
+      <p>Google Calendar, Google Meet, Microsoft Teams, Zoom and Google Gemini are third-party services with their own terms. Connecting them is optional.</p>
+      <h2>Liability</h2>
+      <p>To the extent allowed by law, we are not liable for missed meetings, scheduling errors or indirect losses arising from using SalahSlot.</p>
+      <h2>Changes and contact</h2>
+      <p>We may update these terms and will change the effective date when we do. Contact: <a href="mailto:${CONTACT}">${CONTACT}</a>. See also our <a href="/privacy/">privacy policy</a>.</p>
+    </section>`,
+  breadcrumbs: [['SalahSlot', '/'], ['Terms of service', '/terms/']],
 }));
 
 // Sitemap

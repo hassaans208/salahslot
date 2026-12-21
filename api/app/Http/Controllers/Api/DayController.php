@@ -48,14 +48,19 @@ class DayController extends Controller
                 'platform' => $m['provider'],
                 'people' => array_map(fn ($a) => "{$a['name']} ({$a['city']}, {$a['local']})", $m['attendees']),
             ], $day['meetings']),
-            'calendar_events' => array_map(fn ($e) => [
-                'title' => $e['title'], 'start' => $e['local_start'], 'end' => $e['local_end'], 'all_day' => $e['all_day'],
-            ], array_values(array_filter($day['events'], fn ($e) => ! $e['from_salahslot']))),
         ];
+        if (config('salahslot.gemini.include_google_events')) {
+            $facts['calendar_events'] = array_map(fn ($e) => [
+                'title' => $e['title'], 'start' => $e['local_start'], 'end' => $e['local_end'], 'all_day' => $e['all_day'],
+            ], array_values(array_filter($day['events'], fn ($e) => ! $e['from_salahslot'])));
+        }
 
         $key = 'ai:overview:'.$user->id.':'.md5(json_encode($facts));
         $limitKey = "ai:count:{$user->id}:".now()->toDateString();
+        // Key = hash of everything Gemini would see. Same schedule → same key → no API call.
+        // Any change (new/edited/deleted meeting, Google event, date, prayer times) → new key → fresh summary.
         $cached = Cache::get($key);
+        $fromCache = (bool) $cached;
         if (! $cached) {
             $used = (int) Cache::get($limitKey, 0);
             abort_if($used >= config('salahslot.gemini.daily_limit'), 429, 'Daily AI limit reached. Try again tomorrow.');
@@ -65,10 +70,10 @@ class DayController extends Controller
                 return response()->json(['message' => $e->getMessage()] + $day, 502);
             }
             Cache::put($limitKey, $used + 1, now()->endOfDay());
-            Cache::put($key, $cached, now()->addMinutes(30));
+            Cache::put($key, $cached, now()->addDays(7)); // kept until the data changes (max 7 days)
         }
 
-        return response()->json(['overview' => $cached] + $day);
+        return response()->json(['overview' => $cached, 'cached' => $fromCache] + $day);
     }
 
     private function dayInput(Request $request): array

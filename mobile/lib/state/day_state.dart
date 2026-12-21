@@ -15,6 +15,7 @@ class DayState extends ChangeNotifier {
 
   Map<String, dynamic>? day;
   Map<String, dynamic>? overview;
+  bool cached = false;
   bool loading = false;
   String? error;
 
@@ -75,6 +76,7 @@ class DayState extends ChangeNotifier {
   Future<void> runOverview() => _run(() async {
         final r = await app.api.overview(dateStr, tz, myPrayers());
         overview = Map<String, dynamic>.from(r['overview'] as Map);
+        cached = r['cached'] == true;
         day = r;
       });
 

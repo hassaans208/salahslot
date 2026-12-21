@@ -18,6 +18,7 @@
     btn.addEventListener('click', function () {
       var next = isDark() ? 'light' : 'dark';
       apply(next); label();
+      if (window.ssTrack) window.ssTrack('theme_toggle', { theme: next });
       try { localStorage.setItem(KEY, next); } catch (e) { /* private mode */ }
     });
   });

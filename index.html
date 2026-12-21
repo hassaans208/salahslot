@@ -19,7 +19,9 @@
   <meta name="twitter:card" content="summary_large_image" />
   <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
   <link rel="manifest" href="/manifest.webmanifest" />
+  <meta name="ga-id" content="%VITE_GA_ID%" />
   <script src="/theme.js"></script>
+  <script src="/ga.js" defer></script>
   <script type="application/ld+json">
   {"@context":"https://schema.org","@type":"WebApplication","name":"SalahSlot","url":"https://salahslot.avinertech.cloud/","applicationCategory":"BusinessApplication","operatingSystem":"Any","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"description":"Meeting planner for remote teams that avoids prayer times across time zones.","keywords":"prayer time meeting planner, salah meeting scheduler, Muslim friendly meeting planner, time zone meeting planner, Jumuah, Ramadan","featureList":"Prayer-time aware scheduling, Time zone overlap, Jumuah and Ramadan modes, Email invites, Google Meet and Teams links","publisher":{"@type":"Organization","name":"Aviner Technologies","url":"https://avinertech.com"}}
   </script>
@@ -49,7 +51,7 @@
     <section class="hero">
       <h1>Meetings that never clash with prayer.</h1>
       <p>Add your team's cities. SalahSlot finds times inside everyone's working hours that avoid Fajr, Dhuhr, Asr, Maghrib, Isha and Jumu'ah, in every time zone at once.</p>
-      <p class="cta"><a class="btn-app" href="/android/">⬇ Get the Android app</a> <a class="link-muted" href="/about/">How it works →</a></p>
+      <p class="cta"><a class="btn-app" href="/android/" data-track="android_cta" data-track-label="hero">⬇ Get the Android app</a> <a class="link-muted" href="/about/">How it works →</a></p>
     </section>
 
     <!--app-start-->
@@ -110,7 +112,7 @@
           <p id="dayInfo" class="muted small"></p>
           <div id="aiOut"></div>
           <div id="dayList"></div>
-          <p class="muted tiny">AI overview sends meeting titles, names, cities and times to Google Gemini. Never emails or links.</p>
+          <p class="muted tiny">AI overview sends your SalahSlot meeting titles, names, cities and times to Google Gemini. Never emails, links or Google Calendar data. <a href="/privacy/">Privacy</a> · <a href="#" id="delAcct" class="danger-link">Delete account</a></p>
         </div>
 
         <div class="card" id="meetingsWrap" hidden>
@@ -138,7 +140,7 @@
 
     <section class="popular">
       <h2>Popular city planners</h2>
-      <div class="chips">
+      <div class="chips" data-chips>
         <a href="/meeting-planner/lahore-riyadh/">Lahore – Riyadh</a>
         <a href="/meeting-planner/karachi-dubai/">Karachi – Dubai</a>
         <a href="/meeting-planner/islamabad-london/">Islamabad – London</a>
@@ -193,8 +195,8 @@
 
   <footer class="foot">
     <div class="foot-inner">
-      <span>© <span id="yr"></span> SalahSlot by <a href="https://avinertech.com">Aviner Technologies</a></span>
-      <span><a href="/about/">How it works</a> · <a href="/about/#faq">FAQ</a> · <a href="/android/">Android app</a> · <a href="/meeting-planner/">City planners</a></span>
+      <span>© <span id="yr"></span> SalahSlot by <a href="https://avinertech.com">Aviner Technologies</a> · Anonymous usage analytics, no ads</span>
+      <span><a href="/about/">How it works</a> · <a href="/about/#faq">FAQ</a> · <a href="/android/">Android app</a> · <a href="/meeting-planner/">City planners</a> · <a href="/privacy/">Privacy policy</a> · <a href="/terms/">Terms</a></span>
     </div>
   </footer>
   <script type="module" src="/src/main.js"></script>

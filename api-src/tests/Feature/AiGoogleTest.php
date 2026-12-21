@@ -75,15 +75,39 @@ class AiGoogleTest extends TestCase
         });
     }
 
+    public function test_google_calendar_events_are_never_sent_to_gemini(): void
+    {
+        $t = $this->token();
+        User::first()->forceFill(['google_email' => 'h@gmail.com', 'google_refresh_token' => 'rt', 'google_connected_at' => now()])->save();
+        Http::fake([
+            'oauth2.googleapis.com/token' => Http::response(['access_token' => 'at', 'expires_in' => 3600]),
+            'www.googleapis.com/*' => Http::response(['items' => [
+                ['id' => 'e1', 'summary' => 'Private doctor visit', 'start' => ['dateTime' => '2027-01-05T11:00:00Z'], 'end' => ['dateTime' => '2027-01-05T12:00:00Z']],
+            ]]),
+            'generativelanguage.googleapis.com/*' => Http::response(['candidates' => [['content' => ['parts' => [['text' => json_encode([
+                'headline' => 'x', 'summary' => 'y', 'timeline' => [], 'conflicts' => [], 'suggestions' => [],
+            ])]]]]]]),
+        ]);
+        $this->withToken($t)->postJson('/api/v1/ai/overview', ['date' => '2027-01-05', 'tz' => 'Asia/Karachi'])
+            ->assertOk()->assertJsonPath('events.0.title', 'Private doctor visit'); // shown to the user
+        Http::assertNotSent(fn ($r) => str_contains($r->url(), 'generateContent') && str_contains(json_encode($r->data()), 'Private doctor visit'));
+    }
+
     public function test_ai_overview_is_cached(): void
     {
         Http::fake(['generativelanguage.googleapis.com/*' => Http::response(['candidates' => [['content' => ['parts' => [['text' => json_encode([
             'headline' => 'x', 'summary' => 'y', 'timeline' => [], 'conflicts' => [], 'suggestions' => [],
         ])]]]]]])]);
         $t = $this->token();
-        $this->withToken($t)->postJson('/api/v1/ai/overview', ['date' => '2027-01-05', 'tz' => 'Asia/Karachi'])->assertOk();
-        $this->withToken($t)->postJson('/api/v1/ai/overview', ['date' => '2027-01-05', 'tz' => 'Asia/Karachi'])->assertOk();
+        $this->withToken($t)->postJson('/api/v1/ai/overview', ['date' => '2027-01-05', 'tz' => 'Asia/Karachi'])->assertOk()->assertJsonPath('cached', false);
+        $this->travel(2)->hours(); // still cached hours later: nothing changed
+        $this->withToken($t)->postJson('/api/v1/ai/overview', ['date' => '2027-01-05', 'tz' => 'Asia/Karachi'])->assertOk()->assertJsonPath('cached', true);
         Http::assertSentCount(1);
+
+        // A new meeting changes the data → Gemini is called again
+        $this->meeting($t);
+        $this->withToken($t)->postJson('/api/v1/ai/overview', ['date' => '2027-01-05', 'tz' => 'Asia/Karachi'])->assertOk()->assertJsonPath('cached', false);
+        Http::assertSentCount(2);
     }
 
     public function test_ai_disabled_without_key(): void

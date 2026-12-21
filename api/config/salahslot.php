@@ -7,7 +7,12 @@ return [
     'gemini' => [
         'key' => env('GEMINI_API_KEY'),
         'model' => env('GEMINI_MODEL', 'gemini-3.5-flash-lite'),
+        'fallbacks' => env('GEMINI_FALLBACK_MODELS', 'gemini-3.1-flash-lite,gemini-3.6-flash,gemini-3.5-flash'),
         'daily_limit' => (int) env('GEMINI_DAILY_LIMIT', 30), // overviews per user per day
+        // Google user data (Calendar events) is NOT sent to Gemini by default: Google's Limited Use policy
+        // forbids it being used to improve AI models, which the free Gemini tier may do.
+        // Only turn on with a paid Gemini tier AND an updated privacy policy.
+        'include_google_events' => (bool) env('GEMINI_INCLUDE_GOOGLE_EVENTS', false),
     ],
 
     'google' => [

@@ -26,3 +26,7 @@ downloads/
 .DS_Store
 .idea/
 .vscode/
+
+# Website build keys (GA ID)
+/.env
+.env.production

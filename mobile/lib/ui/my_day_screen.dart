@@ -80,6 +80,12 @@ class _MyDayScreenState extends State<MyDayScreen> with WidgetsBindingObserver {
                         Padding(padding: const EdgeInsets.only(top: 6), child: Text('⚠ $c', style: const TextStyle(color: Colors.orange))),
                       for (final s in (o['suggestions'] as List? ?? const []))
                         Padding(padding: const EdgeInsets.only(top: 6), child: Text('• $s')),
+                      if (day.cached)
+                        const Padding(
+                          padding: EdgeInsets.only(top: 8),
+                          child: Text('Saved summary. It refreshes when your schedule changes.',
+                              style: TextStyle(fontSize: 12, color: Colors.grey)),
+                        ),
                     ]),
                   ),
                 ),
@@ -141,7 +147,7 @@ class _MyDayScreenState extends State<MyDayScreen> with WidgetsBindingObserver {
                 ),
               const SizedBox(height: 16),
               const Text(
-                'AI overview sends meeting titles, names, cities and times to Google Gemini. Never emails or links.',
+                'AI overview sends your SalahSlot meeting titles, names, cities and times to Google Gemini. Never emails, links or Google Calendar data.',
                 style: TextStyle(fontSize: 12, color: Colors.grey),
               ),
             ]),

@@ -21,14 +21,26 @@ export class ApiError extends Error {
   }
 }
 
+const track = (n, p) => window.ssTrack?.(n, p);
+const endpointOf = (path) => path.split('?')[0].replace(/\/\d+/g, '/:id');
+
 async function request(method, path, body) {
   const headers = { Accept: 'application/json' };
   if (body) headers['Content-Type'] = 'application/json';
   if (session.token) headers.Authorization = `Bearer ${session.token}`;
-  const res = await fetch(BASE + path, { method, headers, body: body ? JSON.stringify(body) : undefined });
+  let res;
+  try {
+    res = await fetch(BASE + path, { method, headers, body: body ? JSON.stringify(body) : undefined });
+  } catch (e) {
+    track('api_error', { endpoint: endpointOf(path), method, status: 0, message: 'network' });
+    throw new ApiError(0, { message: 'No connection. Your changes are saved on this device.' });
+  }
   const data = await res.json().catch(() => ({}));
   if (res.status === 401) session.clear();
-  if (!res.ok) throw new ApiError(res.status, data);
+  if (!res.ok) {
+    track('api_error', { endpoint: endpointOf(path), method, status: res.status, message: data?.message || '' });
+    throw new ApiError(res.status, data);
+  }
   return data;
 }
 
@@ -49,6 +61,7 @@ export const api = {
   googleSync: () => request('POST', '/google/sync'),
   day: (date, tz) => request('GET', `/day?date=${encodeURIComponent(date)}&tz=${encodeURIComponent(tz)}`),
   overview: (date, tz, prayers) => request('POST', '/ai/overview', { date, tz, prayers }),
+  async deleteAccount(password) { await request('DELETE', '/me', { password }); session.clear(); },
   async logout() { try { await request('POST', '/auth/logout'); } finally { session.clear(); } },
   teams: () => request('GET', '/teams').then((r) => r.data),
   createTeam: (name, data) => request('POST', '/teams', { name, data }).then((r) => r.data),

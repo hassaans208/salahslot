@@ -198,3 +198,10 @@ dialog ul { padding-left: 18px; }
 .ev .tag.g { background: var(--part); color: var(--partink); }
 .skeleton { height: 70px; border-radius: 12px; background: linear-gradient(90deg, var(--bg-2), var(--line), var(--bg-2)); background-size: 200% 100%; animation: sk 1.2s infinite; margin-top: 10px; }
 @keyframes sk { to { background-position: -200% 0; } }
+
+.legal h2 { font-size: 1.1rem; margin: 22px 0 8px; }
+.legal h2:first-child { margin-top: 0; }
+.legal h3 { font-size: .98rem; margin: 14px 0 6px; }
+.legal code { font-size: .85em; background: var(--bg-2); padding: 1px 5px; border-radius: 5px; word-break: break-all; }
+.legal a { white-space: normal; }
+.danger-link { color: var(--bad); }

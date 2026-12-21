@@ -3,6 +3,8 @@ import { CITIES, METHODS, findCity } from './cities.js';
 import { scoreDay, bestSlots, toIcs, PRAYER_LABEL, zoned, prayerTimes } from './engine.js';
 import { api, session } from './api.js';
 
+const track = (name, params = {}) => window.ssTrack?.(name, params);
+
 const $ = (s) => document.querySelector(s);
 const DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 const STORE = 'salahslot:v1';
@@ -99,14 +101,16 @@ $('#members').addEventListener('click', (e) => {
   const act = e.target.dataset.act; if (!act) return;
   const row = e.target.closest('.member'); const i = +row.dataset.i;
   if (act === 'more') row.classList.toggle('open');
-  if (act === 'del' && state.members.length > 1) { state.members.splice(i, 1); renderMembers(); update(); }
+  if (act === 'del' && state.members.length > 1) { state.members.splice(i, 1); renderMembers(); update(); track('remove_person', { team_size: state.members.length }); }
 });
 $('#add').onclick = () => {
   if (state.members.length >= 20) return toast('Up to 20 people');
   state.members.push(defaultMember(`Person ${state.members.length + 1}`, 'Dubai, UAE'));
   renderMembers(); update();
+  track('add_person', { team_size: state.members.length });
 };
 $('#share').onclick = async () => {
+  track('share_link_copy', { team_size: state.members.length });
   try { await navigator.clipboard.writeText(shareUrl()); toast('Share link copied'); }
   catch { prompt('Copy this link', shareUrl()); }
 };
@@ -144,6 +148,7 @@ function openSlot(t) {
   $('#dlgList').innerHTML = picked.statuses.map((st, i) => `<li><b>${esc(state.members[i].name)}</b>: ${st.local.wd} ${hm(st.local)} in ${findCity(state.members[i].city).name} ${st.ok ? '✓' : `(${reasonText(st)})`}</li>`).join('');
   $('#dlgNote').textContent = '';
   $('#slotDialog').showModal();
+  track('slot_open', { free: picked.free, team_size: state.members.length });
 }
 const inviteMembers = () => picked.statuses.map((st, i) => ({ name: state.members[i].name, localStr: `${st.local.wd} ${hm(st.local)} (${findCity(state.members[i].city).name})` }));
 document.addEventListener('click', (e) => { const el = e.target.closest('[data-t]'); if (el) openSlot(el.dataset.t); });
@@ -151,9 +156,11 @@ $('#dlgIcs').onclick = () => {
   const blob = new Blob([toIcs({ t: picked.t, length: state.length, title: $('#dlgName').value || 'Meeting', members: inviteMembers() })], { type: 'text/calendar' });
   const a = Object.assign(document.createElement('a'), { href: URL.createObjectURL(blob), download: 'meeting.ics' });
   a.click(); URL.revokeObjectURL(a.href);
+  track('ics_download', { team_size: state.members.length });
 };
 $('#dlgCopy').onclick = async () => {
   const txt = `${$('#dlgName').value || 'Meeting'} (${state.length} min)\n${inviteMembers().map((m) => `• ${m.name}: ${m.localStr}`).join('\n')}\nPlanned around prayer times with SalahSlot: ${location.origin}`;
+  track('invite_copy', { team_size: state.members.length });
   try { await navigator.clipboard.writeText(txt); toast('Invite text copied'); } catch { prompt('Copy', txt); }
 };
 
@@ -170,7 +177,7 @@ function bindControls() {
   $('#viewTz').oninput = (e) => { state.viewTz = e.target.value; update(); };
   $('#length').oninput = (e) => { state.length = +e.target.value; update(); };
   $('#after').oninput = (e) => { state.opts.after = +e.target.value; update(); };
-  for (const k of ['jumuah', 'ramadan', 'weekendOff']) $(`#${k}`).oninput = (e) => { state.opts[k] = e.target.checked; update(); };
+  for (const k of ['jumuah', 'ramadan', 'weekendOff']) $(`#${k}`).oninput = (e) => { state.opts[k] = e.target.checked; update(); track('setting_change', { setting: k, value: e.target.checked }); };
   $('#hideIdle').oninput = (e) => { state.hideIdle = e.target.checked; update(); };
 }
 
@@ -247,7 +254,7 @@ function scheduleSync() {
   if (applyingRemote || !syncReady || !session.token) return;
   state.editedAt = Date.now();
   clearTimeout(syncTimer);
-  syncTimer = setTimeout(() => pushTeam().catch((e) => note(e.status ? e.message : 'Offline, saved on this device')), 1200);
+  syncTimer = setTimeout(() => pushTeam().catch((e) => { note(e.status ? e.message : 'Offline, saved on this device'); track('sync_failed', { status: e.status || 0 }); }), 1200);
 }
 
 async function refreshMeetings() {
@@ -266,7 +273,7 @@ $('#meetings').addEventListener('click', async (e) => {
   const id = e.target.dataset.delMtg; if (!id) return;
   e.stopPropagation();
   if (!confirm('Delete this meeting? Invites already sent are not recalled.')) return;
-  try { await api.deleteMeeting(id); await refreshMeetings(); } catch (err) { toast(err.message); }
+  try { await api.deleteMeeting(id); await refreshMeetings(); track('meeting_delete'); } catch (err) { toast(err.message); track('meeting_delete_failed', { message: err.message }); }
 });
 
 function setAuthMode(up) {
@@ -282,7 +289,7 @@ function setAuthMode(up) {
 const openAuth = () => { setAuthMode(false); $('#authDialog').showModal(); };
 $('#acct').onclick = async () => {
   if (session.user) {
-    await api.logout(); state.currentTeamId = null; save(); await refreshTeams(); return toast('Signed out');
+    await api.logout(); state.currentTeamId = null; save(); await refreshTeams(); track('logout'); return toast('Signed out');
   }
   openAuth();
 };
@@ -294,11 +301,12 @@ $('#authForm').onsubmit = async (e) => {
   try {
     if (signUp) await api.register($('#aName').value.trim(), $('#aEmail').value.trim(), $('#aPass').value);
     else await api.login($('#aEmail').value.trim(), $('#aPass').value);
+    track(signUp ? 'sign_up' : 'login', { method: 'email' });
     $('#aPass').value = '';
     $('#authDialog').close();
     await refreshTeams();
     toast(`Welcome, ${session.user.name}. Your team now syncs automatically.`);
-  } catch (err) { $('#authErr').textContent = err.message; }
+  } catch (err) { $('#authErr').textContent = err.message; track('auth_failed', { mode: signUp ? 'sign_up' : 'login', status: err.status || 0, message: err.message }); }
   finally { $('#authSubmit').disabled = false; }
 };
 $('#myTeams').oninput = (e) => {
@@ -309,14 +317,14 @@ $('#newTeam').onclick = async () => {
   if (!session.token) return openAuth();
   const name = prompt('Name for a new team (copies the current people)', 'New team');
   if (!name) return;
-  try { await pushTeam(name); toast('Team created'); } catch (e) { toast(e.message); }
+  try { await pushTeam(name); toast('Team created'); track('team_create'); } catch (e) { toast(e.message); track('team_create_failed', { message: e.message }); }
 };
 $('#renameTeam').onclick = async () => {
   const cur = teams.find((t) => t.id === state.currentTeamId); if (!cur) return;
   const name = prompt('Team name', cur.name); if (!name) return;
   try {
     const saved = await api.updateTeam(cur.id, name.slice(0, 80), teamPayload());
-    teams = teams.map((t) => (t.id === saved.id ? saved : t)); renderAccount();
+    teams = teams.map((t) => (t.id === saved.id ? saved : t)); renderAccount(); track('team_rename');
   } catch (e) { toast(e.message); }
 };
 $('#delTeam').onclick = async () => {
@@ -324,7 +332,7 @@ $('#delTeam').onclick = async () => {
   if (!cur || !confirm(`Delete "${cur.name}" from your account?`)) return;
   try {
     await api.deleteTeam(cur.id); state.currentTeamId = null; teams = teams.filter((t) => t.id !== cur.id);
-    save(); renderAccount(); toast('Deleted');
+    save(); renderAccount(); toast('Deleted'); track('team_delete');
   } catch (e) { toast(e.message); }
 };
 
@@ -346,9 +354,11 @@ $('#dlgSchedule').onclick = async () => {
       send: $('#dlgSend').checked,
     });
     $('#slotDialog').close();
+    track('meeting_schedule', { invites: r.emails_sent || 0, has_link: !!link, provider: r.data?.provider || 'none', team_size: state.members.length, google: !!r.data?.in_google_calendar });
+    if (r.google_error) track('google_push_failed', { message: r.google_error });
     toast(r.emails_sent ? `Scheduled. ${r.emails_sent} invite${r.emails_sent > 1 ? 's' : ''} sent` : 'Scheduled');
     await refreshMeetings();
-  } catch (e) { $('#dlgNote').textContent = e.message; }
+  } catch (e) { $('#dlgNote').textContent = e.message; track('meeting_schedule_failed', { status: e.status || 0, message: e.message }); }
   finally { $('#dlgSchedule').disabled = false; }
 };
 
@@ -411,14 +421,16 @@ $('#aiBtn').onclick = async () => {
       <h3>${esc(o.headline)}</h3><p>${esc(o.summary)}</p>
       ${o.conflicts?.length ? `<p class="warn"><b>Watch out:</b></p><ul>${o.conflicts.map((c) => `<li class="warn">${esc(c)}</li>`).join('')}</ul>` : ''}
       ${o.suggestions?.length ? `<p><b>Suggestions</b></p><ul>${o.suggestions.map((c) => `<li>${esc(c)}</li>`).join('')}</ul>` : ''}
+      ${r.cached ? '<p class="muted tiny">Saved summary. It refreshes when your schedule changes.</p>' : ''}
     </div>`;
     renderDayList(r);
-  } catch (e) { $('#aiOut').innerHTML = `<p class="err">${esc(e.message)}</p>`; }
+    track('ai_overview', { cached: !!r.cached, meetings: r.meetings.length, events: r.events.length });
+  } catch (e) { $('#aiOut').innerHTML = `<p class="err">${esc(e.message)}</p>`; track('ai_overview_failed', { status: e.status || 0, message: e.message }); }
   finally { $('#aiBtn').disabled = false; }
 };
 
 $('#locBtn').onclick = async () => {
-  if (session.user?.location) { await api.clearLocation(); renderDayCard(); return toast('Location removed'); }
+  if (session.user?.location) { await api.clearLocation(); renderDayCard(); track('location_clear'); return toast('Location removed'); }
   if (!navigator.geolocation) return toast('Location is not available in this browser');
   navigator.geolocation.getCurrentPosition(async (pos) => {
     const { latitude: lat, longitude: lng } = pos.coords;
@@ -427,6 +439,7 @@ $('#locBtn').onclick = async () => {
       await api.setLocation({ lat, lng, tz: browserTz, label: `Near ${near.city.name}` });
       renderDayCard();
       toast(`Location saved: near ${near.city.name}`);
+      track('location_set', { city: near.city.name });
       const first = state.members[0];
       if (first && first.city !== near.city.id && confirm(`Set ${first.name}'s city to ${near.city.name}?`)) {
         Object.assign(first, defaultMember(first.name, near.city.id), { name: first.name, email: first.email });
@@ -434,21 +447,33 @@ $('#locBtn').onclick = async () => {
       }
       loadDay();
     } catch (e) { toast(e.message); }
-  }, () => toast('Location permission was denied'), { enableHighAccuracy: false, timeout: 10000, maximumAge: 600000 });
+  }, (err) => { toast('Location permission was denied'); track('location_failed', { code: err?.code || 0 }); }, { enableHighAccuracy: false, timeout: 10000, maximumAge: 600000 });
 };
 
 $('#gBtn').onclick = async () => {
   try {
     if (session.user?.google) {
       if (!confirm('Disconnect Google Calendar? Events already added stay in your calendar.')) return;
-      await api.googleDisconnect(); renderDayCard(); loadDay(); return toast('Google Calendar disconnected');
+      await api.googleDisconnect(); renderDayCard(); loadDay(); track('google_disconnect'); return toast('Google Calendar disconnected');
     }
+    track('google_connect_start');
     location.href = await api.googleConnect();
-  } catch (e) { toast(e.message); }
+  } catch (e) { toast(e.message); track('google_connect_failed', { stage: 'start', message: e.message }); }
 };
 $('#gSync').onclick = async () => {
-  try { const r = await api.googleSync(); toast(`${r.synced} meeting${r.synced === 1 ? '' : 's'} synced to Google Calendar`); loadDay(); }
-  catch (e) { toast(e.message); }
+  try { const r = await api.googleSync(); toast(`${r.synced} meeting${r.synced === 1 ? '' : 's'} synced to Google Calendar`); loadDay(); track('google_sync', { synced: r.synced }); }
+  catch (e) { toast(e.message); track('google_sync_failed', { message: e.message }); }
+};
+
+$('#delAcct').onclick = async (e) => {
+  e.preventDefault();
+  const pass = prompt('Delete your account, teams, meetings, location and Google connection permanently?\nEnter your password to confirm:');
+  if (!pass) return;
+  try {
+    await api.deleteAccount(pass);
+    state.currentTeamId = null; save(); await refreshTeams(); renderAccount();
+    track('account_delete'); toast('Your account and data were deleted');
+  } catch (err) { toast(err.message); track('account_delete_failed', { status: err.status || 0 }); }
 };
 
 // Back from Google's consent screen
@@ -456,9 +481,9 @@ $('#gSync').onclick = async () => {
   const q = new URLSearchParams(location.search);
   const g = q.get('google'); if (!g) return;
   history.replaceState(null, '', location.pathname);
-  if (g === 'connected') setTimeout(() => toast('Google Calendar connected. Your meetings will appear there.'), 300);
-  else if (g === 'denied') setTimeout(() => toast('Google Calendar was not connected'), 300);
-  else setTimeout(() => toast(q.get('message') || 'Google Calendar could not be connected'), 300);
+  if (g === 'connected') { setTimeout(() => toast('Google Calendar connected. Your meetings will appear there.'), 300); track('google_connected'); }
+  else if (g === 'denied') { setTimeout(() => toast('Google Calendar was not connected'), 300); track('google_connect_failed', { stage: 'denied' }); }
+  else { setTimeout(() => toast(q.get('message') || 'Google Calendar could not be connected'), 300); track('google_connect_failed', { stage: 'callback', message: q.get('message') || '' }); }
 })();
 
 state = load();
