@@ -1,0 +1,22 @@
+{
+  "name": "salahslot-mcp",
+  "version": "1.0.0",
+  "description": "SalahSlot MCP connector for Claude",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "sync-engine": "cp ../src/engine.js ../src/cities.js lib/",
+    "test": "node --test test/*.test.js"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.32.3",
+    "adhan": "^4.4.6",
+    "express": "^5.3.0",
+    "zod": "^4.6.7"
+  },
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=20"
+  }
+}

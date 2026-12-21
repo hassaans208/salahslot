@@ -1,0 +1,26 @@
+# /etc/systemd/system/salahslot-mcp.service
+[Unit]
+Description=SalahSlot MCP connector for Claude
+After=network.target
+
+[Service]
+Type=simple
+User=salahslot-mcp
+WorkingDirectory=/var/www/html/salahslot/mcp
+Environment=NODE_ENV=production
+Environment=PORT=8787
+Environment=PUBLIC_URL=https://mcp-salahslot.avinertech.cloud
+Environment=API_BASE=https://api-salahslot.avinertech.cloud/api/v1
+Environment=DATA_DIR=/var/lib/salahslot-mcp
+ExecStart=/usr/bin/node server.js
+Restart=always
+RestartSec=3
+# hardening
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+ReadWritePaths=/var/lib/salahslot-mcp
+
+[Install]
+WantedBy=multi-user.target

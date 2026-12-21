@@ -20,6 +20,9 @@ npm ci --no-audit --no-fund
 npm test
 npm run build
 
+step "Connector (MCP): tests against a mock are in mcp/test; sync prayer engine"
+(cd mcp && npm run sync-engine && npm ci --no-audit --no-fund >/dev/null)
+
 step "Android: analyze, test, build APK (production API)"
 (cd mobile && ./setup.sh)
 
@@ -32,6 +35,7 @@ step "Upload website, API, APK"
 ssh "$S" "mkdir -p $R/{dist,api,downloads}"
 rsync -az --delete dist/ "$S:$R/dist/"
 rsync -az --exclude vendor --exclude .env --exclude '*.log' --exclude 'database/*.sqlite' api/ "$S:$R/api/"
+rsync -az --delete --exclude node_modules --exclude data mcp/ "$S:$R/mcp/"
 scp "$APK" "$S:$R/downloads/salahslot.apk"
 (cd "$(dirname "$APK")" && sha256sum app-release.apk | sed 's/app-release/salahslot/') | ssh "$S" "cat > $R/downloads/salahslot.apk.sha256"
 
@@ -51,12 +55,16 @@ grep -q googletagmanager $CONF || sed -i \
   -e "s#script-src 'self';#script-src 'self' https://www.googletagmanager.com;#g" \
   -e "s#connect-src 'self' https://api-salahslot.avinertech.cloud;#connect-src 'self' https://api-salahslot.avinertech.cloud https://*.google-analytics.com https://*.analytics.google.com https://*.googletagmanager.com;#g" \
   $CONF
+# Connector: install production deps and restart (skipped until the one-time setup in mcp/README.md is done)
+if systemctl list-unit-files | grep -q salahslot-mcp; then
+  cd $R/mcp && npm ci --omit=dev --no-audit --no-fund && systemctl restart salahslot-mcp
+fi
 nginx -t
 systemctl reload php8.4-fpm nginx
 REMOTE
 
 step "Check"
-for u in https://salahslot.avinertech.cloud/ https://salahslot.avinertech.cloud/android/ https://salahslot.avinertech.cloud/download/salahslot.apk https://api-salahslot.avinertech.cloud/api/v1/health; do
+for u in https://salahslot.avinertech.cloud/ https://salahslot.avinertech.cloud/android/ https://salahslot.avinertech.cloud/download/salahslot.apk https://api-salahslot.avinertech.cloud/api/v1/health https://mcp-salahslot.avinertech.cloud/.well-known/oauth-authorization-server; do
   echo "$(curl -s -o /dev/null -w '%{http_code}' "$u")  $u"
 done
 printf '\n\033[1;32m✓ Deployed.\033[0m\n'
