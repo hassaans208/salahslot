@@ -60,6 +60,8 @@ export function registerTools(server) {
   server.registerTool('list_teams', {
     title: 'List teams',
     description: 'List the signed-in user\'s SalahSlot teams with their member counts. Call this first to get a team_id.',
+    // An (empty) inputSchema is required: without one the SDK calls the handler as (extra) instead of (args, extra).
+    inputSchema: {},
     annotations: { readOnlyHint: true, openWorldHint: false },
   }, async (_a, extra) => {
     const teams = (await call(tok(extra), 'GET', '/teams')).data;

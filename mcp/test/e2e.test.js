@@ -80,6 +80,10 @@ test('MCP: initialize and list tools', async () => {
 test('MCP: create team, manage members, find times, schedule, cancel', async () => {
   const c = await tool('create_team', { name: 'Core', members: [{ name: 'Hassaan', city: 'Lahore' }, { name: 'Faisal', city: 'riyadh', email: 'f@x.test' }] });
   teamId = c.data.team_id;
+
+  const teams = await tool('list_teams', {});
+  assert.ok(!teams.isError, 'list_teams must receive the user token');
+  assert.equal(teams.data.teams[0].team_id, teamId);
   assert.equal(c.data.members[1].timezone, 'Asia/Riyadh');
 
   const add = await tool('add_team_member', { team_id: teamId, name: 'Emma', city: 'London', prays: false, email: 'e@x.test' });
