@@ -54,8 +54,10 @@ function pairData(a, b) {
   return { members, good, blocked, overlap, diff };
 }
 
-function page({ urlPath, title, description, h1, intro, body, preset, ramadan = false, breadcrumbs }) {
+function page({ urlPath, title, description, h1, intro, body, preset = [], ramadan = false, breadcrumbs, contentOnly = false, extraLd = [], nav }) {
   const url = `${SITE}${urlPath}`;
+  const ld = [{ '@context': 'https://schema.org', '@type': 'BreadcrumbList',
+    itemListElement: breadcrumbs.map(([name, p], i) => ({ '@type': 'ListItem', position: i + 1, name, item: `${SITE}${p}` })) }, ...extraLd];
   let html = template
     .replace(/<title>[\s\S]*?<\/title>/, `<title>${esc(title)}</title>`)
     .replace(/<meta name="description"[^>]*>/, `<meta name="description" content="${esc(description)}" />`)
@@ -63,13 +65,23 @@ function page({ urlPath, title, description, h1, intro, body, preset, ramadan = 
     .replace(/<meta property="og:title"[^>]*>/, `<meta property="og:title" content="${esc(title)}" />`)
     .replace(/<meta property="og:description"[^>]*>/, `<meta property="og:description" content="${esc(description)}" />`)
     .replace(/<meta property="og:url"[^>]*>/, `<meta property="og:url" content="${url}" />`)
-    .replace(/<script type="application\/ld\+json">\s*\{"@context":"https:\/\/schema.org","@type":"FAQPage"[\s\S]*?<\/script>/,
-      `<script type="application/ld+json">${JSON.stringify({ '@context': 'https://schema.org', '@type': 'BreadcrumbList',
-        itemListElement: breadcrumbs.map(([name, p], i) => ({ '@type': 'ListItem', position: i + 1, name, item: `${SITE}${p}` })) })}</script>`)
+    .replace('<!--seo-head-->', ld.map((x) => `<script type="application/ld+json">${JSON.stringify(x)}</script>`).join('\n  '))
     .replace(/<h1>[\s\S]*?<\/h1>/, `<h1>${esc(h1)}</h1>`)
     .replace(/(<section class="hero">[\s\S]*?<p>)[\s\S]*?(<\/p>)/, `$1${intro}$2`)
-    .replace(/<section id="how"/, `${body}\n    <section id="how"`)
-    .replace('<body>', `<body data-preset="${esc(preset.join('|'))}"${ramadan ? ' data-ramadan="1"' : ''}>`);
+    .replace('<!--seo-body-->', body);
+  if (nav) html = html.replace(`<a href="${nav}">`, `<a href="${nav}" aria-current="page">`);
+  if (contentOnly) {
+    // No planner on this page: drop the app, dialogs, app script and the sign-in button
+    html = html
+      .replace(/<!--app-start-->[\s\S]*?<!--app-end-->/, '')
+      .replace(/<!--dlg-start-->[\s\S]*?<!--dlg-end-->/, '')
+      .replace(/<p class="cta">[\s\S]*?<\/p>/, '')
+      .replace(/<script type="module"[^>]*src="\/assets\/[^"]+"><\/script>/, '')
+      .replace(/<link rel="modulepreload"[^>]*>/g, '')
+      .replace(/<button id="acct"[^>]*>[\s\S]*?<\/button>/, '<a class="btn-app small-btn" href="/">Open planner</a>');
+  } else {
+    html = html.replace('<body>', `<body data-preset="${esc(preset.join('|'))}"${ramadan ? ' data-ramadan="1"' : ''}>`);
+  }
   const out = path.join(DIST, urlPath, 'index.html');
   fs.mkdirSync(path.dirname(out), { recursive: true });
   fs.writeFileSync(out, html);
@@ -115,7 +127,7 @@ for (const [a, b] of pairs) {
     description: `Find meeting times between ${a.name} and ${b.name} that avoid prayer times. ${ahead}. Free, no signup.`,
     h1: `${a.name} – ${b.name} meeting planner`,
     intro: `Plan calls between ${esc(a.name)} (${esc(a.country)}) and ${esc(b.name)} (${esc(b.country)}) inside both working days and away from Fajr, Dhuhr, Asr, Maghrib, Isha and Jumu'ah. Add more people below.`,
-    body, preset: [a.id, b.id],
+    body, preset: [a.id, b.id], nav: '/meeting-planner/',
     breadcrumbs: [['SalahSlot', '/'], ['Meeting planners', '/meeting-planner/'], [`${a.name} – ${b.name}`, p]],
   }));
 }
@@ -135,7 +147,7 @@ urls.push(page({
   description: 'Prayer-time-aware meeting planners for popular city pairs: Lahore–Riyadh, Karachi–Dubai, Cairo–London and more.',
   h1: 'Meeting planners by city',
   intro: 'Pick a city pair for time differences, overlap and prayer-safe meeting times, or build your own team below.',
-  body: hubBody, preset: ['Lahore, Pakistan', 'Riyadh, Saudi Arabia', 'London, United Kingdom'],
+  body: hubBody, preset: ['Lahore, Pakistan', 'Riyadh, Saudi Arabia', 'London, United Kingdom'], nav: '/meeting-planner/',
   breadcrumbs: [['SalahSlot', '/'], ['Meeting planners', '/meeting-planner/']],
 }));
 
@@ -173,6 +185,51 @@ urls.push(page({
     </section>`,
   preset: ['Lahore, Pakistan', 'Dubai, UAE', 'London, United Kingdom'],
   breadcrumbs: [['SalahSlot', '/'], ["Jumu'ah-friendly meeting times", '/jumuah-friendly-meeting-times/']],
+}));
+
+
+urls.push(page({
+  urlPath: '/about/', contentOnly: true, nav: '/about/',
+  title: 'How SalahSlot Works | Prayer-Aware Meeting Planner FAQ',
+  description: 'How SalahSlot finds meeting times across time zones that avoid prayer times, plus answers on calculation methods, Ramadan, Jumuah, privacy and invites.',
+  h1: 'How SalahSlot works',
+  intro: 'Most time zone converters only show working hours. SalahSlot also calculates Fajr, Dhuhr, Asr, Maghrib and Isha for every person\'s city, and only suggests times that are clear of them.',
+  body: `
+    <section class="content pair">
+      <h2>Three steps</h2>
+      <ol class="steps">
+        <li><b>Add people by city.</b> Each city comes with its time zone, its usual calculation method and Asr madhab. Change them if a colleague follows something else.</li>
+        <li><b>Set working hours and weekends.</b> Gulf colleagues default to a Friday–Saturday weekend, others to Saturday–Sunday. Untick "Prays" for anyone who doesn't need prayer windows blocked.</li>
+        <li><b>Pick a time.</b> Green times work for everyone. Tap one to add a Meet, Teams or Zoom link and email invites showing each person's local time.</li>
+      </ol>
+      <p><a class="btn-app big-cta" href="/">Open the planner</a></p>
+    </section>
+    <section class="content" id="faq">
+      <h2>FAQ</h2>
+      <details><summary>How are prayer times calculated?</summary><p>With the open-source Adhan astronomical library, using the method common in each city (Umm al-Qura for Saudi Arabia, Karachi for Pakistan, Egyptian for Egypt, ISNA for North America, and so on). You can change the method and Asr madhab per person. Local mosque timetables can differ by a few minutes, which the prayer buffer covers.</p></details><details><summary>Do I need an account?</summary><p>No. The planner works fully in your browser. Sign in only if you want your teams and meetings synced between the website and the Android app.</p></details><details><summary>Is my team's data stored anywhere?</summary><p>Without an account, only in your own browser and in share links you create. With an account, your teams and meetings are stored on our server so they sync to your phone, and you can delete your account at any time.</p></details><details><summary>What does Ramadan mode do?</summary><p>It blocks 30 minutes before Maghrib to 60 minutes after it, so nobody gets a call at iftar.</p></details><details><summary>How does Jumu'ah work?</summary><p>On Fridays, about 75 minutes around Dhuhr are blocked in each city for people who pray. In most Gulf countries Friday is also the weekend, which the planner respects.</p></details><details><summary>Can I add Google Meet or Teams links?</summary><p>Yes. Paste any Google Meet, Microsoft Teams or Zoom link when you schedule. Invite emails include a join button and a calendar file.</p></details><details><summary>Is it free?</summary><p>Yes. SalahSlot is free, built by Aviner Technologies.</p></details>
+    </section>`,
+  breadcrumbs: [['SalahSlot', '/'], ['How it works', '/about/']],
+  extraLd: [{"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "How are prayer times calculated?", "acceptedAnswer": {"@type": "Answer", "text": "With the open-source Adhan astronomical library, using the method common in each city (Umm al-Qura for Saudi Arabia, Karachi for Pakistan, Egyptian for Egypt, ISNA for North America, and so on). You can change the method and Asr madhab per person. Local mosque timetables can differ by a few minutes, which the prayer buffer covers."}}, {"@type": "Question", "name": "Do I need an account?", "acceptedAnswer": {"@type": "Answer", "text": "No. The planner works fully in your browser. Sign in only if you want your teams and meetings synced between the website and the Android app."}}, {"@type": "Question", "name": "Is my team's data stored anywhere?", "acceptedAnswer": {"@type": "Answer", "text": "Without an account, only in your own browser and in share links you create. With an account, your teams and meetings are stored on our server so they sync to your phone, and you can delete your account at any time."}}, {"@type": "Question", "name": "What does Ramadan mode do?", "acceptedAnswer": {"@type": "Answer", "text": "It blocks 30 minutes before Maghrib to 60 minutes after it, so nobody gets a call at iftar."}}, {"@type": "Question", "name": "How does Jumu'ah work?", "acceptedAnswer": {"@type": "Answer", "text": "On Fridays, about 75 minutes around Dhuhr are blocked in each city for people who pray. In most Gulf countries Friday is also the weekend, which the planner respects."}}, {"@type": "Question", "name": "Can I add Google Meet or Teams links?", "acceptedAnswer": {"@type": "Answer", "text": "Yes. Paste any Google Meet, Microsoft Teams or Zoom link when you schedule. Invite emails include a join button and a calendar file."}}, {"@type": "Question", "name": "Is it free?", "acceptedAnswer": {"@type": "Answer", "text": "Yes. SalahSlot is free, built by Aviner Technologies."}}]}],
+}));
+
+urls.push(page({
+  urlPath: '/android/', contentOnly: true, nav: '/android/',
+  title: 'SalahSlot for Android | Prayer Time Meeting Planner App',
+  description: 'Download the free SalahSlot Android app: plan meetings across time zones that avoid prayer times, with sync, Meet/Teams links and email invites.',
+  h1: 'SalahSlot for Android',
+  intro: 'The same planner in your pocket. Sign in with the same account and your teams and meetings sync with the website.',
+  body: `
+    <section class="content pair">
+      <p><a class="btn-app big-cta" href="/download/salahslot.apk" rel="nofollow">⬇ Download the APK</a></p>
+      <h2>Install in three steps</h2>
+      <ol class="steps">
+        <li>Open this page on your Android phone and tap <b>Download the APK</b>.</li>
+        <li>Open <b>salahslot.apk</b>. If Android asks, allow your browser to <b>install unknown apps</b> (Settings → Apps → your browser).</li>
+        <li>Tap <b>Install</b>, then open SalahSlot.</li>
+      </ol>
+      <p class="muted small">Android 6.0 or newer. To check the file, compare its SHA-256 with <a href="/download/salahslot.apk.sha256" rel="nofollow">salahslot.apk.sha256</a>. Coming to Google Play soon.</p>
+    </section>`,
+  breadcrumbs: [['SalahSlot', '/'], ['Android app', '/android/']],
 }));
 
 // Sitemap
