@@ -1,0 +1,258 @@
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+
+import '../engine/engine.dart';
+
+import '../state/app_state.dart';
+
+/// Sign in / sign up when logged out; saved teams + account actions when logged in.
+class AccountScreen extends StatelessWidget {
+  final AppState state;
+  const AccountScreen({super.key, required this.state});
+
+  @override
+  Widget build(BuildContext context) {
+    return ListenableBuilder(
+      listenable: state,
+      builder: (context, _) => Scaffold(
+        appBar: AppBar(title: Text(state.user == null ? 'Sign in' : 'My account')),
+        body: SafeArea(child: state.user == null ? _AuthForm(state: state) : _Account(state: state)),
+      ),
+    );
+  }
+}
+
+void _snack(BuildContext context, Object msg) =>
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(msg.toString())));
+
+class _AuthForm extends StatefulWidget {
+  final AppState state;
+  const _AuthForm({required this.state});
+  @override
+  State<_AuthForm> createState() => _AuthFormState();
+}
+
+class _AuthFormState extends State<_AuthForm> {
+  final _form = GlobalKey<FormState>();
+  final _name = TextEditingController();
+  final _email = TextEditingController();
+  final _pass = TextEditingController();
+  bool _signUp = false;
+
+  Future<void> _submit() async {
+    if (!_form.currentState!.validate()) return;
+    try {
+      if (_signUp) {
+        await widget.state.register(_name.text.trim(), _email.text.trim(), _pass.text);
+      } else {
+        await widget.state.login(_email.text.trim(), _pass.text);
+      }
+      _pass.clear();
+    } catch (e) {
+      if (mounted) _snack(context, e);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final busy = widget.state.busy;
+    return Form(
+      key: _form,
+      child: ListView(padding: const EdgeInsets.all(20), children: [
+        const Text('Save your teams and use them on the website too.'),
+        const SizedBox(height: 16),
+        if (_signUp)
+          TextFormField(
+            controller: _name,
+            decoration: const InputDecoration(labelText: 'Name'),
+            textInputAction: TextInputAction.next,
+            validator: (v) => (v == null || v.trim().isEmpty) ? 'Enter your name' : null,
+          ),
+        TextFormField(
+          controller: _email,
+          decoration: const InputDecoration(labelText: 'Email'),
+          keyboardType: TextInputType.emailAddress,
+          autofillHints: const [AutofillHints.email],
+          textInputAction: TextInputAction.next,
+          validator: (v) => (v == null || !v.contains('@')) ? 'Enter a valid email' : null,
+        ),
+        TextFormField(
+          controller: _pass,
+          decoration: const InputDecoration(labelText: 'Password'),
+          obscureText: true,
+          autofillHints: [_signUp ? AutofillHints.newPassword : AutofillHints.password],
+          onFieldSubmitted: (_) => _submit(),
+          validator: (v) => (v == null || v.length < 8) ? 'At least 8 characters' : null,
+        ),
+        const SizedBox(height: 20),
+        FilledButton(
+          onPressed: busy ? null : _submit,
+          child: busy
+              ? const SizedBox(height: 18, width: 18, child: CircularProgressIndicator(strokeWidth: 2))
+              : Text(_signUp ? 'Create account' : 'Sign in'),
+        ),
+        TextButton(
+          onPressed: busy ? null : () => setState(() => _signUp = !_signUp),
+          child: Text(_signUp ? 'I already have an account' : 'Create an account'),
+        ),
+      ]),
+    );
+  }
+}
+
+class _Account extends StatelessWidget {
+  final AppState state;
+  const _Account({required this.state});
+
+  Future<void> _newTeam(BuildContext context) async {
+    final ctl = TextEditingController(text: 'New team');
+    final name = await showDialog<String>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('New team'),
+        content: Column(mainAxisSize: MainAxisSize.min, children: [
+          const Text('Copies the people currently on your planner.'),
+          TextField(controller: ctl, maxLength: 80, autofocus: true),
+        ]),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
+          FilledButton(onPressed: () => Navigator.pop(ctx, ctl.text.trim()), child: const Text('Create')),
+        ],
+      ),
+    );
+    if (name == null || name.isEmpty) return;
+    try {
+      await state.newTeam(name);
+    } catch (e) {
+      if (context.mounted) _snack(context, e);
+    }
+  }
+
+  Future<void> _deleteAccount(BuildContext context) async {
+    final ctl = TextEditingController();
+    final pass = await showDialog<String>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Delete account?'),
+        content: Column(mainAxisSize: MainAxisSize.min, children: [
+          const Text('This permanently deletes your account and saved teams.'),
+          TextField(controller: ctl, obscureText: true, decoration: const InputDecoration(labelText: 'Password')),
+        ]),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
+          FilledButton(onPressed: () => Navigator.pop(ctx, ctl.text), child: const Text('Delete')),
+        ],
+      ),
+    );
+    if (pass == null || pass.isEmpty) return;
+    try {
+      await state.deleteAccount(pass);
+    } catch (e) {
+      if (context.mounted) _snack(context, e);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final u = state.user!;
+    return RefreshIndicator(
+      onRefresh: () async {
+        try {
+          await state.refreshTeams();
+          await state.refreshMeetings();
+        } catch (e) {
+          if (context.mounted) _snack(context, e);
+        }
+      },
+      child: ListView(padding: const EdgeInsets.all(16), children: [
+        ListTile(
+          leading: const CircleAvatar(child: Icon(Icons.person)),
+          title: Text(u.name),
+          subtitle: Text(u.email),
+        ),
+        const SizedBox(height: 8),
+        Text(state.syncNote.isEmpty ? 'Changes sync automatically.' : '${state.syncNote} · changes sync automatically',
+            style: const TextStyle(color: Colors.black54)),
+        const Padding(
+          padding: EdgeInsets.only(top: 20, bottom: 6),
+          child: Text('Upcoming meetings', style: TextStyle(fontWeight: FontWeight.w700)),
+        ),
+        if (state.meetings.isEmpty) const Text('None yet. Tap a time on the planner to schedule one.'),
+        for (final m in state.meetings)
+          Card(
+            child: ListTile(
+              title: Text(m.title),
+              subtitle: Text(
+                  '${zoned(m.startsAt.millisecondsSinceEpoch, state.viewTz).wd} '
+                  '${zoned(m.startsAt.millisecondsSinceEpoch, state.viewTz).date} '
+                  '${zoned(m.startsAt.millisecondsSinceEpoch, state.viewTz).hm} · ${m.length} min'
+                  '${m.provider != null ? ' · ${m.provider}' : ''}${m.invitesSent ? ' · invites sent' : ''}'),
+              trailing: Row(mainAxisSize: MainAxisSize.min, children: [
+                if (m.link != null)
+                  IconButton(
+                    icon: const Icon(Icons.link),
+                    tooltip: 'Copy link',
+                    onPressed: () async {
+                      await Clipboard.setData(ClipboardData(text: m.link!));
+                      if (context.mounted) _snack(context, 'Link copied');
+                    },
+                  ),
+                IconButton(
+                  icon: const Icon(Icons.delete_outline),
+                  onPressed: state.busy
+                      ? null
+                      : () async {
+                          try {
+                            await state.deleteMeeting(m);
+                          } catch (e) {
+                            if (context.mounted) _snack(context, e);
+                          }
+                        },
+                ),
+              ]),
+            ),
+          ),
+        const Padding(
+          padding: EdgeInsets.only(top: 20, bottom: 6),
+          child: Text('Saved teams', style: TextStyle(fontWeight: FontWeight.w700)),
+        ),
+        OutlinedButton.icon(
+          onPressed: state.busy ? null : () => _newTeam(context),
+          icon: const Icon(Icons.add),
+          label: const Text('New team'),
+        ),
+        if (state.teams.isEmpty) const Text('No saved teams yet. Pull down to refresh.'),
+        for (final t in state.teams)
+          Card(
+            child: ListTile(
+              title: Text(t.name),
+              subtitle: Text('${(t.data['members'] as List).length} people'),
+              leading: Icon(t.id == state.currentTeamId ? Icons.radio_button_checked : Icons.radio_button_off),
+              onTap: () {
+                state.loadTeam(t);
+                Navigator.pop(context);
+              },
+              trailing: IconButton(
+                icon: const Icon(Icons.delete_outline),
+                onPressed: state.busy
+                    ? null
+                    : () async {
+                        try {
+                          await state.deleteTeam(t);
+                        } catch (e) {
+                          if (context.mounted) _snack(context, e);
+                        }
+                      },
+              ),
+            ),
+          ),
+        const SizedBox(height: 24),
+        OutlinedButton(onPressed: state.busy ? null : state.logout, child: const Text('Sign out')),
+        TextButton(
+          onPressed: state.busy ? null : () => _deleteAccount(context),
+          child: const Text('Delete account', style: TextStyle(color: Colors.red)),
+        ),
+      ]),
+    );
+  }
+}

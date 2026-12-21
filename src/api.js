@@ -1,0 +1,52 @@
+// Tiny client for the SalahSlot API (same origin: /api/v1). Bearer token in localStorage.
+const BASE = import.meta.env.VITE_API_BASE || 'https://api-salahslot.avinertech.cloud/api/v1';
+const TOKEN_KEY = 'salahslot:token';
+const USER_KEY = 'salahslot:user';
+
+const get = (k) => { try { return localStorage.getItem(k); } catch { return null; } };
+const set = (k, v) => { try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, v); } catch { /* ignore */ } };
+
+export const session = {
+  get token() { return get(TOKEN_KEY); },
+  get user() { try { return JSON.parse(get(USER_KEY)); } catch { return null; } },
+  save(token, user) { set(TOKEN_KEY, token); set(USER_KEY, JSON.stringify(user)); },
+  clear() { set(TOKEN_KEY, null); set(USER_KEY, null); },
+};
+
+export class ApiError extends Error {
+  constructor(status, body) {
+    const first = body?.errors && Object.values(body.errors)[0]?.[0];
+    super(first || body?.message || `Request failed (${status})`);
+    this.status = status;
+  }
+}
+
+async function request(method, path, body) {
+  const headers = { Accept: 'application/json' };
+  if (body) headers['Content-Type'] = 'application/json';
+  if (session.token) headers.Authorization = `Bearer ${session.token}`;
+  const res = await fetch(BASE + path, { method, headers, body: body ? JSON.stringify(body) : undefined });
+  const data = await res.json().catch(() => ({}));
+  if (res.status === 401) session.clear();
+  if (!res.ok) throw new ApiError(res.status, data);
+  return data;
+}
+
+export const api = {
+  async register(name, email, password) {
+    const r = await request('POST', '/auth/register', { name, email, password, device_name: 'web' });
+    session.save(r.token, r.user); return r.user;
+  },
+  async login(email, password) {
+    const r = await request('POST', '/auth/login', { email, password, device_name: 'web' });
+    session.save(r.token, r.user); return r.user;
+  },
+  async logout() { try { await request('POST', '/auth/logout'); } finally { session.clear(); } },
+  teams: () => request('GET', '/teams').then((r) => r.data),
+  createTeam: (name, data) => request('POST', '/teams', { name, data }).then((r) => r.data),
+  updateTeam: (id, name, data) => request('PUT', `/teams/${id}`, { name, data }).then((r) => r.data),
+  deleteTeam: (id) => request('DELETE', `/teams/${id}`),
+  meetings: () => request('GET', '/meetings').then((r) => r.data),
+  createMeeting: (m) => request('POST', '/meetings', m),
+  deleteMeeting: (id) => request('DELETE', `/meetings/${id}`),
+};

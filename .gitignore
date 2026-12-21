@@ -1,0 +1,28 @@
+# Web
+node_modules/
+dist/
+.vite/
+
+# API (api/ has Laravel's own .gitignore too)
+api/vendor/
+api/.env
+api/storage/logs/*.log
+api/database/*.sqlite
+
+# Mobile
+mobile/build/
+mobile/.dart_tool/
+mobile/.flutter-plugins*
+mobile/**/key.properties
+*.jks
+*.keystore
+*.apk
+*.aab
+
+# Server-only
+downloads/
+
+# OS / editors
+.DS_Store
+.idea/
+.vscode/

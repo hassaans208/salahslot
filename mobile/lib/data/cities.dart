@@ -1,0 +1,80 @@
+// Generated from the web app (src/cities.js) so both stay in sync.
+class City {
+  final String name, country, tz, method, madhab;
+  final double lat, lng;
+  const City(this.name, this.country, this.lat, this.lng, this.tz, this.method, this.madhab);
+  String get id => "$name, $country";
+}
+
+const cities = <City>[
+  City("Lahore", "Pakistan", 31.5204, 74.3587, "Asia/Karachi", "Karachi", "Hanafi"),
+  City("Karachi", "Pakistan", 24.8607, 67.0011, "Asia/Karachi", "Karachi", "Hanafi"),
+  City("Islamabad", "Pakistan", 33.6844, 73.0479, "Asia/Karachi", "Karachi", "Hanafi"),
+  City("Peshawar", "Pakistan", 34.0151, 71.5249, "Asia/Karachi", "Karachi", "Hanafi"),
+  City("Riyadh", "Saudi Arabia", 24.7136, 46.6753, "Asia/Riyadh", "UmmAlQura", "Shafi"),
+  City("Jeddah", "Saudi Arabia", 21.4858, 39.1925, "Asia/Riyadh", "UmmAlQura", "Shafi"),
+  City("Makkah", "Saudi Arabia", 21.3891, 39.8579, "Asia/Riyadh", "UmmAlQura", "Shafi"),
+  City("Madinah", "Saudi Arabia", 24.5247, 39.5692, "Asia/Riyadh", "UmmAlQura", "Shafi"),
+  City("Dammam", "Saudi Arabia", 26.4207, 50.0888, "Asia/Riyadh", "UmmAlQura", "Shafi"),
+  City("Dubai", "UAE", 25.2048, 55.2708, "Asia/Dubai", "Dubai", "Shafi"),
+  City("Abu Dhabi", "UAE", 24.4539, 54.3773, "Asia/Dubai", "Dubai", "Shafi"),
+  City("Doha", "Qatar", 25.2854, 51.531, "Asia/Qatar", "Qatar", "Shafi"),
+  City("Kuwait City", "Kuwait", 29.3759, 47.9774, "Asia/Kuwait", "Kuwait", "Shafi"),
+  City("Manama", "Bahrain", 26.2285, 50.586, "Asia/Bahrain", "UmmAlQura", "Shafi"),
+  City("Muscat", "Oman", 23.588, 58.3829, "Asia/Muscat", "MuslimWorldLeague", "Shafi"),
+  City("Cairo", "Egypt", 30.0444, 31.2357, "Africa/Cairo", "Egyptian", "Shafi"),
+  City("Amman", "Jordan", 31.9454, 35.9284, "Asia/Amman", "MuslimWorldLeague", "Shafi"),
+  City("Istanbul", "Turkey", 41.0082, 28.9784, "Europe/Istanbul", "Turkey", "Hanafi"),
+  City("Tehran", "Iran", 35.6892, 51.389, "Asia/Tehran", "Tehran", "Shafi"),
+  City("Baghdad", "Iraq", 33.3152, 44.3661, "Asia/Baghdad", "MuslimWorldLeague", "Shafi"),
+  City("Casablanca", "Morocco", 33.5731, -7.5898, "Africa/Casablanca", "MuslimWorldLeague", "Shafi"),
+  City("Tunis", "Tunisia", 36.8065, 10.1815, "Africa/Tunis", "MuslimWorldLeague", "Shafi"),
+  City("Algiers", "Algeria", 36.7538, 3.0588, "Africa/Algiers", "MuslimWorldLeague", "Shafi"),
+  City("Lagos", "Nigeria", 6.5244, 3.3792, "Africa/Lagos", "MuslimWorldLeague", "Shafi"),
+  City("Nairobi", "Kenya", -1.2921, 36.8219, "Africa/Nairobi", "MuslimWorldLeague", "Shafi"),
+  City("Dhaka", "Bangladesh", 23.8103, 90.4125, "Asia/Dhaka", "Karachi", "Hanafi"),
+  City("Delhi", "India", 28.6139, 77.209, "Asia/Kolkata", "Karachi", "Hanafi"),
+  City("Mumbai", "India", 19.076, 72.8777, "Asia/Kolkata", "Karachi", "Hanafi"),
+  City("Hyderabad", "India", 17.385, 78.4867, "Asia/Kolkata", "Karachi", "Hanafi"),
+  City("Bengaluru", "India", 12.9716, 77.5946, "Asia/Kolkata", "Karachi", "Hanafi"),
+  City("Kabul", "Afghanistan", 34.5553, 69.2075, "Asia/Kabul", "Karachi", "Hanafi"),
+  City("Tashkent", "Uzbekistan", 41.2995, 69.2401, "Asia/Tashkent", "MuslimWorldLeague", "Hanafi"),
+  City("Almaty", "Kazakhstan", 43.222, 76.8512, "Asia/Almaty", "MuslimWorldLeague", "Hanafi"),
+  City("Kuala Lumpur", "Malaysia", 3.139, 101.6869, "Asia/Kuala_Lumpur", "Singapore", "Shafi"),
+  City("Singapore", "Singapore", 1.3521, 103.8198, "Asia/Singapore", "Singapore", "Shafi"),
+  City("Jakarta", "Indonesia", -6.2088, 106.8456, "Asia/Jakarta", "Singapore", "Shafi"),
+  City("London", "United Kingdom", 51.5074, -0.1278, "Europe/London", "MoonsightingCommittee", "Shafi"),
+  City("Manchester", "United Kingdom", 53.4808, -2.2426, "Europe/London", "MoonsightingCommittee", "Shafi"),
+  City("Birmingham", "United Kingdom", 52.4862, -1.8904, "Europe/London", "MoonsightingCommittee", "Shafi"),
+  City("Dublin", "Ireland", 53.3498, -6.2603, "Europe/Dublin", "MoonsightingCommittee", "Shafi"),
+  City("Paris", "France", 48.8566, 2.3522, "Europe/Paris", "MuslimWorldLeague", "Shafi"),
+  City("Berlin", "Germany", 52.52, 13.405, "Europe/Berlin", "MuslimWorldLeague", "Shafi"),
+  City("Amsterdam", "Netherlands", 52.3676, 4.9041, "Europe/Amsterdam", "MuslimWorldLeague", "Shafi"),
+  City("Brussels", "Belgium", 50.8503, 4.3517, "Europe/Brussels", "MuslimWorldLeague", "Shafi"),
+  City("Stockholm", "Sweden", 59.3293, 18.0686, "Europe/Stockholm", "MuslimWorldLeague", "Shafi"),
+  City("Madrid", "Spain", 40.4168, -3.7038, "Europe/Madrid", "MuslimWorldLeague", "Shafi"),
+  City("Warsaw", "Poland", 52.2297, 21.0122, "Europe/Warsaw", "MuslimWorldLeague", "Shafi"),
+  City("New York", "USA", 40.7128, -74.006, "America/New_York", "NorthAmerica", "Shafi"),
+  City("Chicago", "USA", 41.8781, -87.6298, "America/Chicago", "NorthAmerica", "Shafi"),
+  City("Houston", "USA", 29.7604, -95.3698, "America/Chicago", "NorthAmerica", "Shafi"),
+  City("San Francisco", "USA", 37.7749, -122.4194, "America/Los_Angeles", "NorthAmerica", "Shafi"),
+  City("Toronto", "Canada", 43.6532, -79.3832, "America/Toronto", "NorthAmerica", "Shafi"),
+  City("Sydney", "Australia", -33.8688, 151.2093, "Australia/Sydney", "MuslimWorldLeague", "Shafi"),
+];
+
+const methods = <String, String>{
+  "MuslimWorldLeague": "Muslim World League",
+  "Egyptian": "Egyptian General Authority",
+  "Karachi": "Univ. of Islamic Sciences, Karachi",
+  "UmmAlQura": "Umm al-Qura, Makkah",
+  "Dubai": "Dubai",
+  "Qatar": "Qatar",
+  "Kuwait": "Kuwait",
+  "MoonsightingCommittee": "Moonsighting Committee",
+  "Singapore": "Singapore / Malaysia / Indonesia",
+  "Turkey": "Diyanet (Turkey)",
+  "Tehran": "Inst. of Geophysics, Tehran",
+  "NorthAmerica": "ISNA (North America)",
+};
+
+City findCity(String id) => cities.firstWhere((c) => c.id == id, orElse: () => cities.first);

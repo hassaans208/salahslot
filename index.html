@@ -1,0 +1,172 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Prayer Time Meeting Planner for Remote Teams | SalahSlot</title>
+  <meta name="description" content="Free meeting planner that finds times across time zones avoiding prayer times: Fajr, Dhuhr, Asr, Maghrib, Isha and Jumu'ah. For Muslim-friendly remote teams. No signup." />
+  <link rel="canonical" href="https://salahslot.avinertech.cloud/" />
+  <meta name="theme-color" content="#0f3d3e" />
+  <meta name="robots" content="index, follow, max-image-preview:large" />
+  <meta name="author" content="Aviner Technologies" />
+  <meta property="og:type" content="website" />
+  <meta property="og:title" content="SalahSlot: Meetings that never clash with prayer" />
+  <meta property="og:description" content="Plan calls across Lahore, Riyadh, Cairo, London and more without landing on anyone's prayer time." />
+  <meta property="og:url" content="https://salahslot.avinertech.cloud/" />
+  <meta property="og:image" content="https://salahslot.avinertech.cloud/og.png" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+  <link rel="manifest" href="/manifest.webmanifest" />
+  <script type="application/ld+json">
+  {"@context":"https://schema.org","@type":"WebApplication","name":"SalahSlot","url":"https://salahslot.avinertech.cloud/","applicationCategory":"BusinessApplication","operatingSystem":"Any","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"description":"Meeting planner for remote teams that avoids prayer times across time zones.","keywords":"prayer time meeting planner, salah meeting scheduler, Muslim friendly meeting planner, time zone meeting planner, Jumuah, Ramadan","featureList":"Prayer-time aware scheduling, Time zone overlap, Jumuah and Ramadan modes, Email invites, Google Meet and Teams links","publisher":{"@type":"Organization","name":"Aviner Technologies","url":"https://avinertech.com"}}
+  </script>
+  <script type="application/ld+json">
+  {"@context":"https://schema.org","@type":"MobileApplication","name":"SalahSlot","operatingSystem":"Android","applicationCategory":"BusinessApplication","downloadUrl":"https://salahslot.avinertech.cloud/download/salahslot.apk","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"}}
+  </script>
+  <script type="application/ld+json">
+  {"@context":"https://schema.org","@type":"FAQPage","mainEntity":[
+    {"@type":"Question","name":"How are prayer times calculated?","acceptedAnswer":{"@type":"Answer","text":"SalahSlot uses the open-source Adhan astronomical library with the calculation method common in each city (for example Umm al-Qura for Saudi Arabia and Karachi for Pakistan). You can change the method and Asr madhab per person."}},
+    {"@type":"Question","name":"Do you store my team's data?","acceptedAnswer":{"@type":"Answer","text":"No. Everything runs in your browser. Your team is saved in your own browser and in the share link, never on a server."}},
+    {"@type":"Question","name":"Does it handle Friday Jumu'ah and Ramadan?","acceptedAnswer":{"@type":"Answer","text":"Yes. Jumu'ah blocks a longer window on Fridays, and Ramadan mode protects the time around Maghrib for iftar."}}
+  ]}
+  </script>
+</head>
+<body>
+  <header class="top">
+    <a class="brand" href="/"><span class="logo">◐</span> SalahSlot</a>
+    <nav><a href="/meeting-planner/">City planners</a><a href="#how">How it works</a><a href="#faq">FAQ</a><button id="acct" class="ghost small-btn">Sign in</button></nav>
+  </header>
+
+  <main>
+    <section class="hero">
+      <h1>Meetings that never clash with prayer.</h1>
+      <p>Add your team's cities. SalahSlot finds times inside everyone's working hours that avoid Fajr, Dhuhr, Asr, Maghrib, Isha and Jumu'ah, in every time zone at once.</p>
+      <p class="cta"><a class="btn-app" href="/download/salahslot.apk" rel="nofollow">⬇ Get the Android app</a> <a class="muted small" href="#android">How to install</a></p>
+    </section>
+
+    <section class="app card" aria-label="Planner">
+      <div class="controls">
+        <label>Date <input type="date" id="date" /></label>
+        <label>Show times in <select id="viewTz"></select></label>
+        <label>Meeting length
+          <select id="length"><option value="15">15 min</option><option value="30" selected>30 min</option><option value="45">45 min</option><option value="60">60 min</option><option value="90">90 min</option></select>
+        </label>
+        <label>Prayer buffer <select id="after"><option value="15">15 min</option><option value="20" selected>20 min</option><option value="30">30 min</option><option value="45">45 min</option></select></label>
+        <label class="check"><input type="checkbox" id="jumuah" checked /> Jumu'ah (Fri, 75 min)</label>
+        <label class="check"><input type="checkbox" id="ramadan" /> Ramadan mode</label>
+        <label class="check"><input type="checkbox" id="weekendOff" checked /> Respect weekends</label>
+      </div>
+
+      <h2 class="sub">Team</h2>
+      <div id="members"></div>
+      <div class="row-actions">
+        <button id="add" class="ghost">+ Add person</button>
+        <button id="share">Copy share link</button>
+      </div>
+      <div class="row-actions sync" id="syncBar">
+        <select id="myTeams" aria-label="My saved teams"><option value="">My saved teams…</option></select>
+        <button id="newTeam" class="ghost">New team</button>
+        <button id="renameTeam" class="ghost" hidden>Rename</button>
+        <button id="delTeam" class="ghost" hidden>Delete</button>
+        <small id="syncNote" class="muted"></small>
+      </div>
+
+      <div id="meetingsWrap" hidden>
+        <h2 class="sub">Upcoming meetings</h2>
+        <div id="meetings"></div>
+      </div>
+
+      <h2 class="sub">Best times <small id="bestNote"></small></h2>
+      <div id="best" class="best"></div>
+
+      <details class="grid-wrap" open>
+        <summary>Full day view</summary>
+        <label class="check small"><input type="checkbox" id="hideIdle" checked /> Hide hours when nobody is working</label>
+        <div id="grid"></div>
+      </details>
+    </section>
+
+    <dialog id="slotDialog">
+      <form method="dialog">
+        <h3 id="dlgTitle"></h3>
+        <ul id="dlgList"></ul>
+        <label>Meeting title <input id="dlgName" value="Team sync" maxlength="120" /></label>
+        <label>Meeting link (Google Meet, Teams, Zoom) <input id="dlgLink" type="url" placeholder="https://meet.google.com/..." maxlength="500" /></label>
+        <label class="check"><input type="checkbox" id="dlgSend" checked /> Email invites to people with an email</label>
+        <p id="dlgNote" class="muted small"></p>
+        <div class="row-actions">
+          <button type="button" id="dlgSchedule">Schedule</button>
+          <button type="button" id="dlgIcs" class="ghost">Download .ics</button>
+          <button type="button" id="dlgCopy" class="ghost">Copy invite text</button>
+          <button value="close" class="ghost">Close</button>
+        </div>
+      </form>
+    </dialog>
+
+    <dialog id="authDialog">
+      <form id="authForm">
+        <h3 id="authTitle">Sign in</h3>
+        <p class="muted">Save teams and use them on the SalahSlot app.</p>
+        <label id="nameRow" hidden>Name <input id="aName" type="text" maxlength="80" autocomplete="name" /></label>
+        <label>Email <input id="aEmail" type="email" required autocomplete="email" /></label>
+        <label>Password <input id="aPass" type="password" required minlength="8" autocomplete="current-password" /></label>
+        <p id="authErr" class="err"></p>
+        <div class="row-actions">
+          <button type="submit" id="authSubmit">Sign in</button>
+          <button type="button" id="authSwitch" class="ghost">Create account</button>
+          <button type="button" id="authClose" class="ghost">Close</button>
+        </div>
+      </form>
+    </dialog>
+
+    <section id="how" class="content">
+      <h2>How it works</h2>
+      <ol>
+        <li><b>Add people by city.</b> Each city comes with its time zone, its usual calculation method and Asr madhab. Change them if your colleague follows something else.</li>
+        <li><b>Set working hours and weekends.</b> Saudi colleagues default to a Fri–Sat weekend, others to Sat–Sun.</li>
+        <li><b>Pick a slot.</b> Green slots work for everyone. Click one to download a calendar invite showing each person's local time.</li>
+      </ol>
+      <p>Untick "Prays" for colleagues who don't need prayer windows blocked. Their working hours still count.</p>
+    </section>
+
+    <section class="content seo-links">
+      <h2>Popular meeting planners</h2>
+      <p>
+        <a href="/meeting-planner/lahore-riyadh/">Lahore – Riyadh</a> ·
+        <a href="/meeting-planner/karachi-dubai/">Karachi – Dubai</a> ·
+        <a href="/meeting-planner/islamabad-london/">Islamabad – London</a> ·
+        <a href="/meeting-planner/lahore-new-york/">Lahore – New York</a> ·
+        <a href="/meeting-planner/cairo-riyadh/">Cairo – Riyadh</a> ·
+        <a href="/meeting-planner/dhaka-doha/">Dhaka – Doha</a> ·
+        <a href="/meeting-planner/delhi-dubai/">Delhi – Dubai</a> ·
+        <a href="/meeting-planner/karachi-toronto/">Karachi – Toronto</a> ·
+        <a href="/meeting-planner/istanbul-berlin/">Istanbul – Berlin</a> ·
+        <a href="/meeting-planner/kuala-lumpur-london/">Kuala Lumpur – London</a> ·
+        <a href="/meeting-planner/">All city pairs</a>
+      </p>
+      <p><a href="/ramadan-meeting-planner/">Ramadan meeting planner</a> · <a href="/jumuah-friendly-meeting-times/">Jumu'ah-friendly meeting times</a></p>
+      <h2>A meeting planner built around salah</h2>
+      <p>Most time zone converters only show working hours. SalahSlot is a <b>prayer time meeting planner</b>: it calculates Fajr, Dhuhr, Asr, Maghrib and Isha for every person's city and only suggests times that are clear of them. It's useful for Muslim-friendly remote teams, offshore teams working with the Gulf, and anyone booking calls between Pakistan, India, Bangladesh, Egypt, Saudi Arabia, the UAE, the UK, Europe and North America.</p>
+      <h2 id="android">Android app</h2>
+      <p>Take your team with you. <a href="/download/salahslot.apk" rel="nofollow">Download SalahSlot for Android</a> (free, signs in with the same account so your teams and meetings sync).</p>
+      <ol>
+        <li>Open this page on your Android phone and tap <b>Get the Android app</b>.</li>
+        <li>Open the downloaded <b>salahslot.apk</b>. If Android asks, allow your browser to <b>install unknown apps</b> (Settings → Apps → your browser).</li>
+        <li>Tap <b>Install</b>, then open SalahSlot.</li>
+      </ol>
+      <p class="muted small">Optional check: the file's SHA-256 is published at <a href="/download/salahslot.apk.sha256" rel="nofollow">salahslot.apk.sha256</a>. Coming to Google Play soon.</p>
+    </section>
+
+    <section id="faq" class="content">
+      <h2>FAQ</h2>
+      <details><summary>How are prayer times calculated?</summary><p>With the open-source <a href="https://github.com/batoulapps/adhan-js" rel="noopener">Adhan</a> library, using each city's common method (Umm al-Qura for Saudi Arabia, Karachi for Pakistan, Egyptian for Egypt, ISNA for North America and so on). Local mosque timetables can differ by a few minutes, which the buffer covers.</p></details>
+      <details><summary>Is my team's data stored anywhere?</summary><p>No. It all runs in your browser. Your team is kept in your browser's storage and inside the share link only.</p></details>
+      <details><summary>What does Ramadan mode do?</summary><p>It blocks 30 minutes before Maghrib to 60 minutes after it, so nobody gets a call at iftar.</p></details>
+      <details><summary>Is it free?</summary><p>Yes. Built by <a href="https://avinertech.com">Aviner Technologies</a>.</p></details>
+    </section>
+  </main>
+
+  <footer class="foot">© <span id="yr"></span> SalahSlot by <a href="https://avinertech.com">Aviner Technologies</a> · Runs in your browser · No tracking cookies</footer>
+  <script type="module" src="/src/main.js"></script>
+</body>
+</html>

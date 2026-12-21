@@ -1,0 +1,25 @@
+name: salahslot
+description: Meeting planner that respects prayer times across time zones.
+publish_to: 'none'
+version: 1.0.0+1
+
+environment:
+  sdk: '>=3.10.0 <4.0.0'      # Flutter 3.38 or newer
+  flutter: '>=3.38.0'
+
+dependencies:
+  flutter:
+    sdk: flutter
+  adhan: ^2.0.0+1                  # latest; astronomical prayer times
+  timezone: ^0.11.2                # latest; IANA zones + DST
+  shared_preferences: ^2.5.3
+  http: ^1.5.0
+  flutter_secure_storage: ^10.3.0  # 11.x needs compileSdk 37; 10.x is the safe latest
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^6.0.0
+
+flutter:
+  uses-material-design: true

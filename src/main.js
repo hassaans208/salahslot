@@ -1,0 +1,358 @@
+import './style.css';
+import { CITIES, METHODS, findCity } from './cities.js';
+import { scoreDay, bestSlots, toIcs, PRAYER_LABEL, zoned } from './engine.js';
+import { api, session } from './api.js';
+
+const $ = (s) => document.querySelector(s);
+const DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+const STORE = 'salahslot:v1';
+const browserTz = Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC';
+
+function defaultMember(name, cityId) {
+  const c = findCity(cityId);
+  const gulfWeekend = ['Saudi Arabia', 'Qatar', 'Kuwait', 'Bahrain', 'Oman', 'Iraq', 'Jordan', 'Egypt', 'Algeria'].includes(c.country);
+  return {
+    name, city: c.id, prays: true, method: c.method, madhab: c.madhab,
+    start: '09:00', end: '18:00',
+    weekend: c.country === 'Iran' ? ['Fri'] : gulfWeekend ? ['Fri', 'Sat'] : ['Sat', 'Sun'],
+  };
+}
+
+const today = zoned(Date.now(), browserTz).date;
+let state = {
+  date: today, viewTz: browserTz, length: 30, step: 30,
+  opts: { before: 0, after: 20, jumuah: true, ramadan: false, weekendOff: true },
+  hideIdle: true,
+  members: [defaultMember('You', 'Lahore, Pakistan'), defaultMember('Colleague', 'Riyadh, Saudi Arabia'), { ...defaultMember('Client', 'London, United Kingdom'), prays: false }],
+};
+
+// ---- persistence: share link (hash) wins over localStorage ----
+const enc = (o) => btoa(unescape(encodeURIComponent(JSON.stringify(o)))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+const dec = (s) => JSON.parse(decodeURIComponent(escape(atob(s.replace(/-/g, '+').replace(/_/g, '/')))));
+function load() {
+  try {
+    if (location.hash.length > 3) return { ...state, ...dec(location.hash.slice(1)), date: state.date, viewTz: browserTz, currentTeamId: null, editedAt: 0 };
+    // Landing pages (e.g. /meeting-planner/lahore-riyadh/) pre-fill their cities
+    const preset = document.body.dataset.preset;
+    if (preset) {
+      return { ...state, currentTeamId: null, editedAt: 0,
+        members: preset.split('|').map((id) => defaultMember(findCity(id).name, id)),
+        opts: { ...state.opts, ramadan: document.body.dataset.ramadan === '1' } };
+    }
+    const saved = localStorage.getItem(STORE);
+    if (saved) return { ...state, ...JSON.parse(saved), date: state.date };
+  } catch { /* ignore broken links/storage */ }
+  return state;
+}
+function save() { try { localStorage.setItem(STORE, JSON.stringify(state)); } catch { /* private mode */ } }
+function shareUrl() {
+  const { members, length, opts } = state;
+  return `${location.origin}${location.pathname}#${enc({ members, length, opts })}`;
+}
+
+// ---- helpers ----
+const pad = (n) => String(n).padStart(2, '0');
+const hm = (z) => `${pad(z.h)}:${pad(z.min)}`;
+const cityOptions = (sel) => CITIES.map((c) => `<option value="${c.id}" ${c.id === sel ? 'selected' : ''}>${c.name}, ${c.country}</option>`).join('');
+const esc = (s) => String(s).replace(/[&<>"']/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
+function toast(msg) {
+  const t = document.createElement('div'); t.className = 'toast'; t.textContent = msg;
+  document.body.append(t); setTimeout(() => t.remove(), 1800);
+}
+
+// ---- team editor ----
+function renderMembers() {
+  $('#members').innerHTML = state.members.map((m, i) => `
+    <div class="member" data-i="${i}">
+      <input class="name" type="text" data-k="name" value="${esc(m.name)}" aria-label="Name" maxlength="40" />
+      <select data-k="city" aria-label="City">${cityOptions(m.city)}</select>
+      <input type="time" data-k="start" value="${m.start}" aria-label="Work starts" />
+      <input type="time" data-k="end" value="${m.end}" aria-label="Work ends" />
+      <label class="check"><input type="checkbox" data-k="prays" ${m.prays ? 'checked' : ''} /> Prays</label>
+      <button class="cog" data-act="more" aria-label="More settings">⚙</button>
+      <button class="x" data-act="del" aria-label="Remove">×</button>
+      <div class="more">
+        <label>Email (for invites) <input type="email" data-k="email" value="${esc(m.email || '')}" maxlength="190" placeholder="name@company.com" /></label>
+        <label>Method <select data-k="method">${Object.entries(METHODS).map(([k, v]) => `<option value="${k}" ${k === m.method ? 'selected' : ''}>${v}</option>`).join('')}</select></label>
+        <label>Asr <select data-k="madhab"><option value="Shafi" ${m.madhab === 'Shafi' ? 'selected' : ''}>Standard (Shafi, Maliki, Hanbali)</option><option value="Hanafi" ${m.madhab === 'Hanafi' ? 'selected' : ''}>Hanafi</option></select></label>
+        <div><span class="muted">Weekend</span><br/>${DAYS.map((d) => `<label class="check wd"><input type="checkbox" data-wd="${d}" ${m.weekend.includes(d) ? 'checked' : ''}/>${d}</label>`).join('')}</div>
+      </div>
+    </div>`).join('');
+}
+
+$('#members').addEventListener('input', (e) => {
+  const row = e.target.closest('.member'); if (!row) return;
+  const m = state.members[+row.dataset.i];
+  const k = e.target.dataset.k;
+  if (e.target.dataset.wd) {
+    const d = e.target.dataset.wd;
+    m.weekend = e.target.checked ? [...m.weekend, d] : m.weekend.filter((x) => x !== d);
+  } else if (k === 'prays') m.prays = e.target.checked;
+  else if (k === 'city') {
+    const fresh = defaultMember(m.name, e.target.value);
+    Object.assign(m, { city: fresh.city, method: fresh.method, madhab: fresh.madhab, weekend: fresh.weekend });
+    renderMembers();
+  } else if (k) m[k] = e.target.value;
+  update();
+});
+$('#members').addEventListener('click', (e) => {
+  const act = e.target.dataset.act; if (!act) return;
+  const row = e.target.closest('.member'); const i = +row.dataset.i;
+  if (act === 'more') row.classList.toggle('open');
+  if (act === 'del' && state.members.length > 1) { state.members.splice(i, 1); renderMembers(); update(); }
+});
+$('#add').onclick = () => {
+  if (state.members.length >= 20) return toast('Up to 20 people');
+  state.members.push(defaultMember(`Person ${state.members.length + 1}`, 'Dubai, UAE'));
+  renderMembers(); update();
+};
+$('#share').onclick = async () => {
+  try { await navigator.clipboard.writeText(shareUrl()); toast('Share link copied'); }
+  catch { prompt('Copy this link', shareUrl()); }
+};
+
+// ---- results ----
+let slots = [];
+function reasonText(s) {
+  if (s.ok) return '✓';
+  if (s.reason === 'prayer') return PRAYER_LABEL[s.prayer];
+  return s.reason === 'weekend' ? 'Weekend' : 'Off hours';
+}
+function renderResults() {
+  slots = scoreDay(state);
+  const n = state.members.length;
+  const best = bestSlots(slots, 6);
+  const allFree = best.filter((s) => s.free === n).length;
+  $('#bestNote').textContent = allFree ? `· ${allFree === best.length ? 'everyone' : 'top picks'} free, times in ${state.viewTz}` : '· no slot fits everyone, showing the closest';
+  $('#best').innerHTML = best.length ? best.map((s) => `
+    <button class="slot ${s.free === n ? '' : 'partial'}" data-t="${s.t}">
+      <b>${hm(s.label)}</b><span>${s.free}/${n} free · ${s.statuses.map((st, i) => `${esc(state.members[i].name)} ${hm(st.local)}`).join(', ')}</span>
+    </button>`).join('') : '<p class="empty">Nobody is working on this day. Try another date.</p>';
+
+  const rows = slots.filter((s) => !state.hideIdle || s.anyWorking);
+  $('#grid').innerHTML = `<div class="table"><table>
+    <thead><tr><th>${esc(state.viewTz)}</th><th>Free</th>${state.members.map((m) => `<th>${esc(m.name)}<br/><small>${findCity(m.city).name}</small></th>`).join('')}</tr></thead>
+    <tbody>${rows.map((s) => `<tr class="click" data-t="${s.t}"><td>${hm(s.label)}</td><td class="score">${s.free}/${n}</td>${s.statuses.map((st) => `<td class="${st.ok ? 'ok' : st.reason === 'prayer' ? 'prayer' : 'off'}">${hm(st.local)} · ${reasonText(st)}</td>`).join('')}</tr>`).join('')}</tbody>
+  </table></div>`;
+}
+
+// ---- slot dialog / export ----
+let picked = null;
+function openSlot(t) {
+  picked = slots.find((s) => s.t === +t); if (!picked) return;
+  $('#dlgTitle').textContent = `${hm(picked.label)} (${state.viewTz}) · ${state.length} min`;
+  $('#dlgList').innerHTML = picked.statuses.map((st, i) => `<li><b>${esc(state.members[i].name)}</b>: ${st.local.wd} ${hm(st.local)} in ${findCity(state.members[i].city).name} ${st.ok ? '✓' : `(${reasonText(st)})`}</li>`).join('');
+  $('#dlgNote').textContent = '';
+  $('#slotDialog').showModal();
+}
+const inviteMembers = () => picked.statuses.map((st, i) => ({ name: state.members[i].name, localStr: `${st.local.wd} ${hm(st.local)} (${findCity(state.members[i].city).name})` }));
+document.addEventListener('click', (e) => { const el = e.target.closest('[data-t]'); if (el) openSlot(el.dataset.t); });
+$('#dlgIcs').onclick = () => {
+  const blob = new Blob([toIcs({ t: picked.t, length: state.length, title: $('#dlgName').value || 'Meeting', members: inviteMembers() })], { type: 'text/calendar' });
+  const a = Object.assign(document.createElement('a'), { href: URL.createObjectURL(blob), download: 'meeting.ics' });
+  a.click(); URL.revokeObjectURL(a.href);
+};
+$('#dlgCopy').onclick = async () => {
+  const txt = `${$('#dlgName').value || 'Meeting'} (${state.length} min)\n${inviteMembers().map((m) => `• ${m.name}: ${m.localStr}`).join('\n')}\nPlanned around prayer times with SalahSlot: ${location.origin}`;
+  try { await navigator.clipboard.writeText(txt); toast('Invite text copied'); } catch { prompt('Copy', txt); }
+};
+
+// ---- global controls ----
+function bindControls() {
+  const zones = Array.from(new Set([browserTz, ...CITIES.map((c) => c.tz), 'UTC']));
+  $('#viewTz').innerHTML = zones.map((z) => `<option ${z === state.viewTz ? 'selected' : ''}>${z}</option>`).join('');
+  $('#date').value = state.date;
+  $('#length').value = state.length;
+  $('#after').value = state.opts.after;
+  for (const k of ['jumuah', 'ramadan', 'weekendOff']) $(`#${k}`).checked = state.opts[k];
+  $('#hideIdle').checked = state.hideIdle;
+  $('#date').oninput = (e) => { state.date = e.target.value || today; update(); };
+  $('#viewTz').oninput = (e) => { state.viewTz = e.target.value; update(); };
+  $('#length').oninput = (e) => { state.length = +e.target.value; update(); };
+  $('#after').oninput = (e) => { state.opts.after = +e.target.value; update(); };
+  for (const k of ['jumuah', 'ramadan', 'weekendOff']) $(`#${k}`).oninput = (e) => { state.opts[k] = e.target.checked; update(); };
+  $('#hideIdle').oninput = (e) => { state.hideIdle = e.target.checked; update(); };
+}
+
+function update() { renderResults(); save(); scheduleSync(); }
+
+// ---- account + auto-sync (API) ----
+let teams = [];
+let signUp = false;
+let syncTimer = null;
+let applyingRemote = false;
+let syncReady = false; // no pushes until the first pull finished
+const teamPayload = () => ({ length: state.length, opts: state.opts, members: state.members });
+const note = (t) => { $('#syncNote').textContent = t; };
+
+function loadRemoteTeam(t) {
+  applyingRemote = true;
+  state = { ...state, currentTeamId: t.id, editedAt: Date.parse(t.updated_at) || Date.now(),
+    length: t.data.length, opts: { ...t.data.opts }, members: t.data.members.map((m) => ({ ...m })) };
+  bindControls(); renderMembers(); update();
+  applyingRemote = false;
+}
+
+function renderAccount() {
+  const u = session.user;
+  $('#acct').textContent = u ? `${u.name} · Sign out` : 'Sign in';
+  $('#renameTeam').hidden = $('#delTeam').hidden = !(u && state.currentTeamId);
+  $('#newTeam').textContent = u ? 'New team' : 'Sign in to sync';
+  $('#myTeams').innerHTML = `<option value="">${u ? 'My teams…' : 'Not synced'}</option>` +
+    teams.map((t) => `<option value="${t.id}" ${t.id === state.currentTeamId ? 'selected' : ''}>${esc(t.name)}</option>`).join('');
+  $('#myTeams').disabled = !u;
+  $('#meetingsWrap').hidden = !u;
+  $('#dlgSchedule').textContent = u ? 'Schedule' : 'Sign in to schedule';
+}
+
+/** Pull on start/sign-in: newer side wins. */
+async function refreshTeams() {
+  syncReady = false;
+  if (!session.token) { teams = []; renderAccount(); return note(''); }
+  try {
+    teams = await api.teams();
+    const remote = teams.find((t) => t.id === state.currentTeamId);
+    if (remote) {
+      if ((Date.parse(remote.updated_at) || 0) > (state.editedAt || 0)) loadRemoteTeam(remote);
+      else await pushTeam();
+    } else if (teams.length) loadRemoteTeam(teams[0]);
+    else await pushTeam('My team');
+    syncReady = true;
+    note(`Synced ✓ ${hm(zoned(Date.now(), browserTz))}`);
+    await refreshMeetings();
+  } catch (e) { note(e.status ? e.message : 'Offline, saved on this device'); }
+  renderAccount();
+}
+
+async function pushTeam(newName) {
+  if (!session.token) return;
+  note('Saving…');
+  const cur = teams.find((t) => t.id === state.currentTeamId);
+  const saved = cur && !newName
+    ? await api.updateTeam(cur.id, cur.name, teamPayload())
+    : await api.createTeam((newName || 'My team').slice(0, 80), teamPayload());
+  state.currentTeamId = saved.id;
+  state.editedAt = Date.parse(saved.updated_at) || Date.now();
+  save();
+  teams = [saved, ...teams.filter((t) => t.id !== saved.id)];
+  note(`Synced ✓ ${hm(zoned(Date.now(), browserTz))}`);
+  renderAccount();
+}
+
+/** Called from update(): debounce local edits to the server. */
+function scheduleSync() {
+  if (applyingRemote || !syncReady || !session.token) return;
+  state.editedAt = Date.now();
+  clearTimeout(syncTimer);
+  syncTimer = setTimeout(() => pushTeam().catch((e) => note(e.status ? e.message : 'Offline, saved on this device')), 1200);
+}
+
+async function refreshMeetings() {
+  if (!session.token) return;
+  const list = await api.meetings();
+  $('#meetings').innerHTML = list.length ? list.map((m) => `
+    <div class="mtg">
+      <div><b>${esc(m.title)}</b><div class="meta">${hm(zoned(Date.parse(m.starts_at), state.viewTz))} ${zoned(Date.parse(m.starts_at), state.viewTz).wd} ${zoned(Date.parse(m.starts_at), state.viewTz).date} · ${m.length} min · ${m.attendees.length} people${m.invites_sent_at ? ' · invites sent' : ''}</div></div>
+      <div class="row-actions" style="margin:0">
+        ${m.link ? `<a class="join" href="${esc(m.link)}" target="_blank" rel="noopener">Join ${esc(m.provider || '')}</a>` : ''}
+        <button class="ghost" data-del-mtg="${m.id}">Delete</button>
+      </div>
+    </div>`).join('') : '<p class="empty">No meetings scheduled yet. Pick a time below.</p>';
+}
+$('#meetings').addEventListener('click', async (e) => {
+  const id = e.target.dataset.delMtg; if (!id) return;
+  e.stopPropagation();
+  if (!confirm('Delete this meeting? Invites already sent are not recalled.')) return;
+  try { await api.deleteMeeting(id); await refreshMeetings(); } catch (err) { toast(err.message); }
+});
+
+function setAuthMode(up) {
+  signUp = up;
+  $('#authTitle').textContent = up ? 'Create account' : 'Sign in';
+  $('#authSubmit').textContent = up ? 'Create account' : 'Sign in';
+  $('#authSwitch').textContent = up ? 'I have an account' : 'Create account';
+  $('#nameRow').hidden = !up;
+  $('#aName').required = up;
+  $('#aPass').autocomplete = up ? 'new-password' : 'current-password';
+  $('#authErr').textContent = '';
+}
+const openAuth = () => { setAuthMode(false); $('#authDialog').showModal(); };
+$('#acct').onclick = async () => {
+  if (session.user) {
+    await api.logout(); state.currentTeamId = null; save(); await refreshTeams(); return toast('Signed out');
+  }
+  openAuth();
+};
+$('#authSwitch').onclick = () => setAuthMode(!signUp);
+$('#authClose').onclick = () => $('#authDialog').close();
+$('#authForm').onsubmit = async (e) => {
+  e.preventDefault();
+  $('#authSubmit').disabled = true; $('#authErr').textContent = '';
+  try {
+    if (signUp) await api.register($('#aName').value.trim(), $('#aEmail').value.trim(), $('#aPass').value);
+    else await api.login($('#aEmail').value.trim(), $('#aPass').value);
+    $('#aPass').value = '';
+    $('#authDialog').close();
+    await refreshTeams();
+    toast(`Welcome, ${session.user.name}. Your team now syncs automatically.`);
+  } catch (err) { $('#authErr').textContent = err.message; }
+  finally { $('#authSubmit').disabled = false; }
+};
+$('#myTeams').oninput = (e) => {
+  const t = teams.find((x) => String(x.id) === e.target.value);
+  if (t) { loadRemoteTeam(t); renderAccount(); note(`Loaded "${t.name}"`); }
+};
+$('#newTeam').onclick = async () => {
+  if (!session.token) return openAuth();
+  const name = prompt('Name for a new team (copies the current people)', 'New team');
+  if (!name) return;
+  try { await pushTeam(name); toast('Team created'); } catch (e) { toast(e.message); }
+};
+$('#renameTeam').onclick = async () => {
+  const cur = teams.find((t) => t.id === state.currentTeamId); if (!cur) return;
+  const name = prompt('Team name', cur.name); if (!name) return;
+  try {
+    const saved = await api.updateTeam(cur.id, name.slice(0, 80), teamPayload());
+    teams = teams.map((t) => (t.id === saved.id ? saved : t)); renderAccount();
+  } catch (e) { toast(e.message); }
+};
+$('#delTeam').onclick = async () => {
+  const cur = teams.find((t) => t.id === state.currentTeamId);
+  if (!cur || !confirm(`Delete "${cur.name}" from your account?`)) return;
+  try {
+    await api.deleteTeam(cur.id); state.currentTeamId = null; teams = teams.filter((t) => t.id !== cur.id);
+    save(); renderAccount(); toast('Deleted');
+  } catch (e) { toast(e.message); }
+};
+
+// Schedule a meeting from the slot dialog (saved on the server, optional email invites)
+$('#dlgSchedule').onclick = async () => {
+  if (!session.token) { $('#slotDialog').close(); return openAuth(); }
+  const link = $('#dlgLink').value.trim();
+  if (link && !/^https:\/\//i.test(link)) { $('#dlgNote').textContent = 'The link must start with https://'; return; }
+  $('#dlgSchedule').disabled = true; $('#dlgNote').textContent = 'Scheduling…';
+  try {
+    const r = await api.createMeeting({
+      title: $('#dlgName').value.trim() || 'Meeting',
+      starts_at: new Date(picked.t).toISOString(),
+      length: state.length,
+      link: link || null,
+      team_id: state.currentTeamId || null,
+      view_tz: state.viewTz,
+      attendees: state.members.map((m) => ({ name: m.name, email: m.email || null, city: findCity(m.city).id, tz: findCity(m.city).tz })),
+      send: $('#dlgSend').checked,
+    });
+    $('#slotDialog').close();
+    toast(r.emails_sent ? `Scheduled. ${r.emails_sent} invite${r.emails_sent > 1 ? 's' : ''} sent` : 'Scheduled');
+    await refreshMeetings();
+  } catch (e) { $('#dlgNote').textContent = e.message; }
+  finally { $('#dlgSchedule').disabled = false; }
+};
+
+state = load();
+if (location.hash) history.replaceState(null, '', location.pathname); // keep URL clean after import
+$('#yr').textContent = new Date().getFullYear();
+bindControls();
+renderMembers();
+update();
+refreshTeams();
