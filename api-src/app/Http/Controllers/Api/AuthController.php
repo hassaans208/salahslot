@@ -62,13 +62,18 @@ class AuthController extends Controller
     /** Delete account and all data (required by Play Store for apps with accounts). */
     public function destroy(Request $request): JsonResponse
     {
-        $request->validate(['password' => ['required', 'string']]);
         $user = $request->user();
-        if (! Hash::check($request->input('password'), $user->password)) {
-            throw ValidationException::withMessages(['password' => 'Wrong password.']);
+        // Password users confirm with their password; Google/GitHub/Microsoft users (no password they know) type DELETE.
+        $ok = ($user->clerk_id && $request->input('confirm') === 'DELETE')
+            || ($request->filled('password') && Hash::check($request->input('password'), $user->password));
+        if (! $ok) {
+            throw ValidationException::withMessages(['password' => $user->clerk_id ? 'Type DELETE or enter your password to confirm.' : 'Wrong password.']);
         }
         if ($user->google_connected_at) {
             rescue(fn () => app(\App\Services\GoogleCalendar::class)->disconnect($user), report: false);
+        }
+        if ($user->clerk_id && config('salahslot.clerk.secret_key')) {
+            rescue(fn () => app(\App\Services\ClerkVerifier::class)->deleteUser($user->clerk_id), report: false);
         }
         $user->tokens()->delete();
         $user->delete(); // teams + meetings cascade

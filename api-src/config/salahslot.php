@@ -15,6 +15,19 @@ return [
         'include_google_events' => (bool) env('GEMINI_INCLUDE_GOOGLE_EVENTS', false),
     ],
 
+    // Clerk (Google / GitHub / Microsoft sign-in). Clerk logins are exchanged for normal Sanctum tokens.
+    'clerk' => [
+        'publishable_key' => env('CLERK_PUBLISHABLE_KEY'),
+        'secret_key' => env('CLERK_SECRET_KEY'),
+        // Optional: defaults to <Frontend API>/.well-known/jwks.json derived from the publishable key
+        'jwks_url' => env('CLERK_JWKS_URL'),
+        // Origins allowed in the token's azp claim
+        'authorized_parties' => array_filter(array_map('trim', explode(',', env('CLERK_AUTHORIZED_PARTIES', 'https://salahslot.avinertech.cloud,http://localhost:5173')))),
+    ],
+
+    // Where a signed-in web session may hand a one-time code to (mobile app deep link, Claude connector)
+    'handoff_redirects' => array_filter(array_map('trim', explode(',', env('HANDOFF_REDIRECTS', 'salahslot://auth,https://mcp-salahslot.avinertech.cloud/oauth/clerk')))),
+
     'google' => [
         'client_id' => env('GOOGLE_CLIENT_ID'),
         'client_secret' => env('GOOGLE_CLIENT_SECRET'),

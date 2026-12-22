@@ -1,5 +1,12 @@
 // SalahSlot MCP connector: Streamable HTTP at /mcp, OAuth 2.1 (DCR + PKCE) for Claude.
 import express from 'express';
+
+// Error monitoring (optional): set SENTRY_DSN in the service to enable
+if (process.env.SENTRY_DSN) {
+  const Sentry = await import('@sentry/node');
+  Sentry.init({ dsn: process.env.SENTRY_DSN, sendDefaultPii: false, tracesSampleRate: 0 });
+  process.on('unhandledRejection', (e) => Sentry.captureException(e));
+}
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { StreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/streamableHttp.js';
 import { mcpAuthRouter, getOAuthProtectedResourceMetadataUrl } from '@modelcontextprotocol/sdk/server/auth/router.js';

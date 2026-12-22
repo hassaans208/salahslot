@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Sign in | SalahSlot</title>
+  <meta name="robots" content="noindex" />
+  <meta name="color-scheme" content="light dark" />
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+  <meta name="ga-id" content="%VITE_GA_ID%" />
+  <script src="/theme.js"></script>
+  <script src="/ga.js" defer></script>
+</head>
+<body>
+  <header class="top">
+    <div class="top-inner">
+      <a class="brand" href="/"><span class="logo" aria-hidden="true"></span>SalahSlot</a>
+      <nav class="nav"><a href="/">Planner</a><a href="/about/">How it works</a></nav>
+      <div class="top-actions"><button id="themeToggle" class="icon-btn" type="button" aria-label="Toggle dark mode">◐</button></div>
+    </div>
+  </header>
+  <main class="signin-wrap">
+    <section class="card signin-card">
+      <h1>Sign in to SalahSlot</h1>
+      <p class="muted" id="lead">Continue with Google, GitHub or Microsoft. Your teams and meetings sync across the website, the Android app and Claude.</p>
+      <div id="clerk-signin"></div>
+      <p id="status" class="muted small" role="status"></p>
+      <p class="muted small">Prefer email and password? <a href="/?signin=password">Use your SalahSlot password</a>.</p>
+      <p class="muted tiny">By continuing you agree to the <a href="/terms/">Terms</a> and <a href="/privacy/">Privacy policy</a>.</p>
+    </section>
+  </main>
+  <script type="module" src="/src/signin.js"></script>
+</body>
+</html>

@@ -7,6 +7,9 @@ import { InvalidGrantError, InvalidClientMetadataError } from '@modelcontextprot
 import { store, randomToken } from './store.js';
 import { login, call } from './api.js';
 
+const WEB_URL = (process.env.WEB_URL || 'https://salahslot.avinertech.cloud').replace(/\/$/, '');
+const PUBLIC_URL = (process.env.PUBLIC_URL || `http://localhost:${process.env.PORT || 8787}`).replace(/\/$/, '');
+
 const ACCESS_TTL = 60 * 60 * 1000;            // 1 hour
 const REFRESH_TTL = 60 * 24 * 60 * 60 * 1000; // 60 days (rotated on every use)
 const CODE_TTL = 5 * 60 * 1000;               // 5 minutes
@@ -36,13 +39,15 @@ h1{font-size:1.25rem;margin:0 0 6px}p{color:var(--muted);margin:0 0 14px;line-he
 label{display:block;font-size:.85rem;color:var(--muted);margin:12px 0 4px}input{width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:10px;font-size:16px;background:transparent;color:inherit}
 button{width:100%;margin-top:18px;padding:11px;border:0;border-radius:10px;background:var(--brand);color:var(--btn);font-weight:600;font-size:16px;cursor:pointer}
 .err{color:var(--bad);font-size:.9rem;margin-top:10px}.perm{font-size:.88rem;border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin:12px 0 0}
-.perm li{margin:3px 0}.small{font-size:.8rem;margin-top:14px}a{color:var(--brand)}
+.perm li{margin:3px 0}.social{display:block;text-align:center;margin-top:16px;padding:11px;border:1px solid var(--line);border-radius:10px;color:inherit;text-decoration:none;font-weight:600}.or{text-align:center;color:var(--muted);font-size:.8rem;margin:14px 0 0}.small{font-size:.8rem;margin-top:14px}a{color:var(--brand)}
 </style></head><body><main class="card">
 <h1>Connect SalahSlot</h1>
 <p><b>${esc(clientName)}</b> wants to access your SalahSlot account. After you sign in, you'll be sent back to <b>${esc(redirectHost)}</b>.</p>
 <div class="perm">It will be able to:<ul>
 <li>See and edit your teams and team members</li><li>Find meeting times and schedule or cancel meetings</li>
 <li>Send meeting invites you ask for, and read your day's schedule</li></ul></div>
+<a class="social" href="${esc(`${WEB_URL}/signin/?handoff=${encodeURIComponent(`${PUBLIC_URL}/oauth/clerk?pending=${id}`)}`)}">Continue with Google, GitHub or Microsoft</a>
+<div class="or">or use your SalahSlot password</div>
 <form method="post" action="/oauth/login" autocomplete="on">
 <input type="hidden" name="pending" value="${esc(id)}">
 <label for="email">SalahSlot email</label><input id="email" name="email" type="email" required autocomplete="email" value="${esc(email)}">
@@ -118,15 +123,31 @@ export const provider = {
   },
 };
 
-/** POST /oauth/login: checks the SalahSlot password, then redirects back to Claude with a code. */
+/** Turns a successful SalahSlot sign-in into an OAuth code and sends the browser back to Claude. */
+function complete(res, pendingId, p, apiLogin) {
+  pending.delete(pendingId);
+  const code = randomToken();
+  store.putCode(code, {
+    grantId: crypto.randomUUID(), clientId: p.clientId, userId: apiLogin.user.id, sanctum: apiLogin.token,
+    scopes: p.params.scopes?.length ? p.params.scopes : SCOPES,
+    codeChallenge: p.params.codeChallenge, redirectUri: p.params.redirectUri, expiresAt: Date.now() + CODE_TTL,
+  });
+  const back = new URL(p.params.redirectUri);
+  back.searchParams.set('code', code);
+  if (p.params.state) back.searchParams.set('state', p.params.state);
+  return res.redirect(302, back.href);
+}
+
+const expired = (res) => res.status(400).type('html').send('<p style="font-family:system-ui;padding:30px">This sign-in link expired. Go back to Claude and click Connect again.</p>');
+
+/** POST /oauth/login: checks the SalahSlot password, then redirects back to Claude with a code.
+ *  GET /oauth/clerk: return from the website's Google/GitHub/Microsoft sign-in with a one-time code. */
 export function loginRouter() {
   const r = express.Router();
   const attempts = new Map();
   r.post('/oauth/login', express.urlencoded({ extended: false, limit: '10kb' }), async (req, res) => {
     const p = pending.get(req.body.pending);
-    if (!p || p.expiresAt < Date.now()) {
-      return res.status(400).type('html').send('<p style="font-family:system-ui;padding:30px">This sign-in link expired. Go back to Claude and click Connect again.</p>');
-    }
+    if (!p || p.expiresAt < Date.now()) return expired(res);
     const client = store.getClient(p.clientId);
     const ip = req.ip;
     const n = (attempts.get(ip) || 0) + 1;
@@ -139,19 +160,24 @@ export function loginRouter() {
 
     try {
       const r2 = await login(String(req.body.email || ''), String(req.body.password || ''));
-      pending.delete(req.body.pending);
-      const code = randomToken();
-      store.putCode(code, {
-        grantId: crypto.randomUUID(), clientId: p.clientId, userId: r2.user.id, sanctum: r2.token,
-        scopes: p.params.scopes?.length ? p.params.scopes : SCOPES,
-        codeChallenge: p.params.codeChallenge, redirectUri: p.params.redirectUri, expiresAt: Date.now() + CODE_TTL,
-      });
-      const back = new URL(p.params.redirectUri);
-      back.searchParams.set('code', code);
-      if (p.params.state) back.searchParams.set('state', p.params.state);
-      return res.redirect(302, back.href);
+      return complete(res, req.body.pending, p, r2);
     } catch (e) {
       return render(e.status === 422 || e.status === 401 ? 'Wrong email or password.' : 'SalahSlot is not reachable right now. Try again.');
+    }
+  });
+  r.get('/oauth/clerk', async (req, res) => {
+    const id = String(req.query.pending || '');
+    const p = pending.get(id);
+    if (!p || p.expiresAt < Date.now()) return expired(res);
+    try {
+      const r2 = await call(null, 'POST', '/auth/handoff/exchange', { code: String(req.query.code || ''), device_name: 'Claude connector' });
+      return complete(res, id, p, r2);
+    } catch {
+      const client = store.getClient(p.clientId);
+      return res.status(401).type('html').send(loginPage({
+        id, clientName: client?.client_name || 'Claude', redirectHost: new URL(p.params.redirectUri).host,
+        error: 'That sign-in expired. Please try again.',
+      }));
     }
   });
   return r;

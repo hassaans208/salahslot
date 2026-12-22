@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Api\AuthController;
+use App\Http\Controllers\Api\ClerkAuthController;
 use App\Http\Controllers\Api\DayController;
 use App\Http\Controllers\Api\GoogleController;
 use App\Http\Controllers\Api\LocationController;
@@ -14,6 +15,8 @@ Route::prefix('v1')->group(function () {
     Route::middleware('throttle:10,1')->group(function () {
         Route::post('auth/register', [AuthController::class, 'register']);
         Route::post('auth/login', [AuthController::class, 'login']);
+        Route::post('auth/clerk', [ClerkAuthController::class, 'login']);
+        Route::post('auth/handoff/exchange', [ClerkAuthController::class, 'handoffExchange']);
     });
 
     Route::get('shared/{token}', [TeamController::class, 'shared'])->middleware('throttle:60,1');
@@ -21,6 +24,7 @@ Route::prefix('v1')->group(function () {
 
     Route::middleware('auth:sanctum')->group(function () {
         Route::get('me', [AuthController::class, 'me']);
+        Route::post('auth/handoff/code', [ClerkAuthController::class, 'handoffCode'])->middleware('throttle:10,1');
         Route::post('auth/logout', [AuthController::class, 'logout']);
         Route::delete('me', [AuthController::class, 'destroy']);
 

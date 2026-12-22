@@ -1,12 +1,11 @@
+import 'package:app_links/app_links.dart';
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:timezone/data/latest.dart' as tzdata;
 
 import 'state/app_state.dart';
-import 'ui/home_screen.dart';
-
-const kBrand = Color(0xFF0F3D3E);
-const kAccent = Color(0xFFC8963E);
-const kBg = Color(0xFFF6F3EC);
+import 'ui/shell.dart';
+import 'ui/theme.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -14,6 +13,16 @@ Future<void> main() async {
   final state = AppState();
   await state.load();
   state.refreshTeams().ignore(); // sync in background; offline is fine
+  if (!kIsWeb) {
+    // salahslot://auth?code=... after Google/GitHub/Microsoft sign-in on the website.
+    // uriLinkStream also delivers the link that cold-started the app.
+    AppLinks().uriLinkStream.listen((uri) {
+      final code = uri.queryParameters['code'];
+      if (uri.scheme == 'salahslot' && uri.host == 'auth' && code != null) {
+        state.loginWithHandoff(code).catchError((_) {});
+      }
+    });
+  }
   runApp(SalahSlotApp(state: state));
 }
 
@@ -23,15 +32,16 @@ class SalahSlotApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return MaterialApp(
-      title: 'SalahSlot',
-      debugShowCheckedModeBanner: false,
-      theme: ThemeData(
-        useMaterial3: true,
-        colorScheme: ColorScheme.fromSeed(seedColor: kBrand, primary: kBrand, secondary: kAccent),
-        scaffoldBackgroundColor: kBg,
+    return ListenableBuilder(
+      listenable: state,
+      builder: (context, _) => MaterialApp(
+        title: 'SalahSlot',
+        debugShowCheckedModeBanner: false,
+        theme: buildTheme(Brightness.light),
+        darkTheme: buildTheme(Brightness.dark),
+        themeMode: state.themeMode,
+        home: HomeShell(state: state),
       ),
-      home: HomeScreen(state: state),
     );
   }
 }

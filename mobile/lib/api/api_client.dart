@@ -150,6 +150,10 @@ class ApiClient {
   Future<void> login(String email, String password) async => _saveSession(
       await _req('POST', '/auth/login', {'email': email, 'password': password, 'device_name': 'mobile'}));
 
+  /// One-time code from the website's Google/GitHub/Microsoft sign-in (salahslot://auth?code=...).
+  Future<void> exchangeHandoff(String code) async =>
+      _saveSession(await _req('POST', '/auth/handoff/exchange', {'code': code, 'device_name': 'mobile'}));
+
   Future<void> logout() async {
     try {
       await _req('POST', '/auth/logout');
@@ -158,8 +162,9 @@ class ApiClient {
     }
   }
 
+  /// Password users send their password; Google/GitHub/Microsoft users send confirm: DELETE.
   Future<void> deleteAccount(String password) async {
-    await _req('DELETE', '/me', {'password': password});
+    await _req('DELETE', '/me', password == 'DELETE' ? {'confirm': 'DELETE'} : {'password': password});
     await clear();
   }
 

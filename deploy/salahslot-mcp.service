@@ -12,6 +12,8 @@ Environment=PORT=8787
 Environment=PUBLIC_URL=https://mcp-salahslot.avinertech.cloud
 Environment=API_BASE=https://api-salahslot.avinertech.cloud/api/v1
 Environment=DATA_DIR=/var/lib/salahslot-mcp
+Environment=WEB_URL=https://salahslot.avinertech.cloud
+# Environment=SENTRY_DSN=https://...  (optional error monitoring)
 ExecStart=/usr/bin/node server.js
 Restart=always
 RestartSec=3

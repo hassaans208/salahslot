@@ -45,8 +45,8 @@ class MeetingTest extends TestCase
             ->assertJsonPath('data.provider', 'Google Meet');
 
         $this->assertNotNull($res->json('data.invites_sent_at'));
-        Mail::assertSent(MeetingInvite::class, 2);
-        Mail::assertSent(MeetingInvite::class, fn ($m) => $m->hasTo('faisal@test.com') && str_contains($m->localTime(), '12:30'));
+        Mail::assertQueued(MeetingInvite::class, 2);
+        Mail::assertQueued(MeetingInvite::class, fn ($m) => $m->hasTo('faisal@test.com') && str_contains($m->localTime(), '12:30'));
     }
 
     public function test_invite_renders_with_ics(): void
@@ -78,7 +78,7 @@ class MeetingTest extends TestCase
         $this->app['auth']->forgetGuards(); // throttle middleware cached user 1
         $this->withToken($other)->getJson("/api/v1/meetings/$id")->assertNotFound();
         $this->withToken($other)->postJson("/api/v1/meetings/$id/send")->assertNotFound();
-        Mail::assertNothingSent();
+        Mail::assertNothingOutgoing();
     }
 
     public function test_list_returns_upcoming(): void

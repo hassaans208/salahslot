@@ -10,6 +10,10 @@ if [[ -d "$TARGET" ]]; then echo "$TARGET already exists"; exit 1; fi
 composer create-project laravel/laravel "$TARGET" --no-interaction
 cd "$TARGET"
 php artisan install:api --without-migration-prompt --no-interaction   # adds Sanctum + routes/api.php
+composer require firebase/php-jwt sentry/sentry-laravel --no-interaction   # Clerk token checks + error monitoring
+# Report exceptions to Sentry (no-op until SENTRY_LARAVEL_DSN is set)
+grep -q 'Sentry\\Laravel\\Integration' bootstrap/app.php || \
+  perl -0pi -e 's/(->withExceptions\(function \(Exceptions \$exceptions\)(?:: void)? \{)/$1\n        \\Sentry\\Laravel\\Integration::handles(\$exceptions);/' bootstrap/app.php
 
 # Overlay our files (routes, controllers, models, migration, tests)
 rsync -a --exclude setup.sh --exclude README.md "$HERE/" "$TARGET/"

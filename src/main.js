@@ -2,6 +2,9 @@ import './style.css';
 import { CITIES, METHODS, findCity } from './cities.js';
 import { scoreDay, bestSlots, toIcs, PRAYER_LABEL, zoned, prayerTimes } from './engine.js';
 import { api, session } from './api.js';
+import { initMonitoring } from './monitor.js';
+
+initMonitoring();
 
 const track = (name, params = {}) => window.ssTrack?.(name, params);
 
@@ -287,6 +290,11 @@ function setAuthMode(up) {
   $('#authErr').textContent = '';
 }
 const openAuth = () => { setAuthMode(false); $('#authDialog').showModal(); };
+if (import.meta.env.VITE_CLERK_PUBLISHABLE_KEY) $('#socialBtn').hidden = false;
+if (new URLSearchParams(location.search).get('signin') === 'password') {
+  history.replaceState(null, '', location.pathname);
+  setTimeout(() => openAuth(), 50);
+}
 $('#acct').onclick = async () => {
   if (session.user) {
     await api.logout(); state.currentTeamId = null; save(); await refreshTeams(); track('logout'); return toast('Signed out');

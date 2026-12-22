@@ -49,6 +49,8 @@ test('sign-in with SalahSlot account, PKCE code exchange, tokens', async () => {
   const page = await (await fetch(`${MCP}/authorize?${q}`)).text();
   assert.match(page, /Connect SalahSlot/);
   assert.match(page, /claude\.ai/); // redirect host shown on consent screen
+  assert.match(page, /Continue with Google, GitHub or Microsoft/);
+  assert.match(page, /signin\/\?handoff=https?%3A%2F%2F[^"]*oauth%2Fclerk%3Fpending%3D/);
   const pending = page.match(/name="pending" value="([^"]+)"/)[1];
 
   const wrong = await fetch(`${MCP}/oauth/login`, { method: 'POST', redirect: 'manual', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: new URLSearchParams({ pending, email: 'h@mcp.test', password: 'nope' }) });

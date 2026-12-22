@@ -21,6 +21,9 @@ grep -q 'android.permission.INTERNET' "$MANIFEST" || \
 sed -i 's#android:label="[^"]*"#android:label="SalahSlot"#' "$MANIFEST"
 grep -q 'ACCESS_COARSE_LOCATION' "$MANIFEST" || \
   sed -i 's#<application#<uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION"/>\n    <application#' "$MANIFEST"
+# Deep link salahslot://auth (return from Google/GitHub/Microsoft sign-in); let app_links handle it, not Flutter's router
+grep -q 'android:scheme="salahslot"' "$MANIFEST" || \
+  sed -i 's#</activity>#    <intent-filter><action android:name="android.intent.action.VIEW"/><category android:name="android.intent.category.DEFAULT"/><category android:name="android.intent.category.BROWSABLE"/><data android:scheme="salahslot" android:host="auth"/></intent-filter>\n            <meta-data android:name="flutter_deeplinking_enabled" android:value="false"/>\n        </activity>#' "$MANIFEST"
 # url_launcher on Android 11+: declare that we open https links
 grep -q 'android.intent.action.VIEW' "$MANIFEST" || \
   sed -i 's#</manifest>#    <queries><intent><action android:name="android.intent.action.VIEW"/><data android:scheme="https"/></intent></queries>\n</manifest>#' "$MANIFEST"

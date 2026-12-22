@@ -335,6 +335,30 @@ urls.push(page({
   breadcrumbs: [['SalahSlot', '/'], ['Terms of service', '/terms/']],
 }));
 
+// llms.txt: plain-text summary + key links for AI assistants (harmless if unused)
+fs.writeFileSync(path.join(DIST, 'llms.txt'), `# SalahSlot
+
+> SalahSlot is a free meeting planner for remote teams that finds meeting times across time zones that avoid prayer times (Fajr, Dhuhr, Asr, Maghrib, Isha and Friday Jumu'ah). It works in the browser, on Android, and inside Claude through an MCP connector.
+
+Key facts:
+- Prayer times are calculated per city (53 cities) with the local method (Umm al-Qura, Karachi, Egyptian, ISNA, Diyanet, Muslim World League and others) and Hanafi or standard Asr.
+- Handles working hours, Gulf (Fri–Sat) and Western (Sat–Sun) weekends, daylight saving, Jumu'ah and a Ramadan mode that protects iftar.
+- Schedules meetings with Google Meet, Microsoft Teams or Zoom links, emails invites with each person's local time, and syncs with Google Calendar.
+- Free; no account needed to plan. Made by Aviner Technologies.
+
+## Main pages
+- [Planner](${SITE}/): find prayer-safe meeting times for a team
+- [How it works and FAQ](${SITE}/about/)
+- [Meeting planners by city pair](${SITE}/meeting-planner/)
+- [Ramadan meeting planner](${SITE}/ramadan-meeting-planner/)
+- [Jumu'ah-friendly meeting times](${SITE}/jumuah-friendly-meeting-times/)
+- [Android app](${SITE}/android/)
+- [Privacy policy](${SITE}/privacy/)
+
+## Popular city pairs
+${pairs.slice(0, 40).map(([a, b]) => `- [${a.name} to ${b.name}](${SITE}/meeting-planner/${slug(a)}-${slug(b)}/)`).join('\n')}
+`);
+
 // Sitemap
 fs.writeFileSync(path.join(DIST, 'sitemap.xml'),
   `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.map((u) =>

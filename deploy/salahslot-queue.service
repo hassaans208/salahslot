@@ -1,0 +1,16 @@
+# /etc/systemd/system/salahslot-queue.service
+# Sends queued emails (meeting invites). Restarted by deploys with `php artisan queue:restart`.
+[Unit]
+Description=SalahSlot Laravel queue worker
+After=network.target mysql.service
+
+[Service]
+User=www-data
+Group=www-data
+WorkingDirectory=/var/www/html/salahslot/api
+ExecStart=/usr/bin/php artisan queue:work --sleep=3 --tries=3 --backoff=30 --max-time=3600
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

@@ -250,3 +250,24 @@ List<Slot> bestSlots(List<Slot> slots, [int n = 6]) {
     ..sort((a, b) => b.free != a.free ? b.free - a.free : a.t - b.t);
   return list.take(n).toList();
 }
+
+/// RFC 5545 calendar invite (same format as the website's .ics download).
+String buildIcs({required int startMs, required int lengthMin, required String title, required List<String> people, String? link}) {
+  String f(int ms) => DateTime.fromMillisecondsSinceEpoch(ms, isUtc: true)
+      .toIso8601String()
+      .replaceAll(RegExp(r'[-:]'), '')
+      .replaceAll(RegExp(r'\.\d+'), '');
+  String esc(String s) => s.replaceAll('\\', '\\\\').replaceAll(';', '\\;').replaceAll(',', '\\,').replaceAll('\n', '\\n');
+  final desc = ['Planned around prayer times with SalahSlot', if (link != null && link.isNotEmpty) 'Join: $link', ...people].join('\n');
+  return [
+    'BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//SalahSlot//EN', 'BEGIN:VEVENT',
+    'UID:$startMs-${DateTime.now().microsecondsSinceEpoch}@salahslot',
+    'DTSTAMP:${f(DateTime.now().millisecondsSinceEpoch)}',
+    'DTSTART:${f(startMs)}',
+    'DTEND:${f(startMs + lengthMin * _min)}',
+    'SUMMARY:${esc(title)}',
+    'DESCRIPTION:${esc(desc)}',
+    if (link != null && link.isNotEmpty) 'URL:$link',
+    'END:VEVENT', 'END:VCALENDAR',
+  ].join('\r\n');
+}

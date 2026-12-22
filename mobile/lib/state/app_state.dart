@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 
+import 'package:flutter/material.dart' show ThemeMode;
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -15,6 +16,8 @@ class AppState extends ChangeNotifier {
   DateTime date = DateTime.now();
   String viewTz = 'Asia/Karachi';
   int length = 30;
+  ThemeMode themeMode = ThemeMode.system;
+  static const webUrl = 'https://salahslot.avinertech.cloud/';
   bool hideIdle = true;
   Opts opts = Opts();
   List<Member> members = [
@@ -53,6 +56,7 @@ class AppState extends ChangeNotifier {
       viewTz = j['viewTz'] as String? ?? viewTz;
       length = j['length'] as int? ?? length;
       hideIdle = j['hideIdle'] as bool? ?? hideIdle;
+      themeMode = ThemeMode.values.firstWhere((m) => m.name == j['themeMode'], orElse: () => ThemeMode.system);
       currentTeamId = j['currentTeamId'] as int?;
       editedAt = j['editedAt'] as int? ?? 0;
       opts = Opts.fromJson(Map<String, dynamic>.from(j['opts'] as Map));
@@ -67,7 +71,7 @@ class AppState extends ChangeNotifier {
   Future<void> _save() async {
     final prefs = await SharedPreferences.getInstance();
     await prefs.setString(_key, jsonEncode({
-      'viewTz': viewTz, 'length': length, 'hideIdle': hideIdle,
+      'viewTz': viewTz, 'length': length, 'hideIdle': hideIdle, 'themeMode': themeMode.name,
       'currentTeamId': currentTeamId, 'editedAt': editedAt,
       'opts': opts.toJson(), 'members': [for (final m in members) m.toJson()],
     }));
@@ -79,6 +83,41 @@ class AppState extends ChangeNotifier {
     notifyListeners();
     _scheduleSync();
     _save();
+  }
+
+  void setThemeMode(ThemeMode m) {
+    themeMode = m;
+    notifyListeners();
+    _save();
+  }
+
+  /// Same link format as the website: everything after # is base64url(JSON).
+  String shareLink() {
+    final payload = jsonEncode({
+      'members': [for (final m in members) m.toApi()],
+      'length': length,
+      'opts': opts.toJson(),
+    });
+    return '$webUrl#${base64Url.encode(utf8.encode(payload)).replaceAll('=', '')}';
+  }
+
+  /// Loads a team from a SalahSlot share link. Returns false if the link isn't valid.
+  bool importLink(String link) {
+    final i = link.indexOf('#');
+    if (i < 0) return false;
+    try {
+      final j = jsonDecode(utf8.decode(base64Url.decode(base64Url.normalize(link.substring(i + 1).trim())))) as Map<String, dynamic>;
+      final list = [for (final m in j['members'] as List) Member.fromApi(Map<String, dynamic>.from(m as Map))];
+      if (list.isEmpty) return false;
+      members = list;
+      length = j['length'] as int? ?? length;
+      if (j['opts'] is Map) opts = Opts.fromJson(Map<String, dynamic>.from(j['opts'] as Map));
+      currentTeamId = null; // saved as a new team when signed in, never over the current one
+      changed();
+      return true;
+    } catch (_) {
+      return false;
+    }
   }
 
   void addMember() {
@@ -190,6 +229,14 @@ class AppState extends ChangeNotifier {
         await refreshTeams();
       });
 
+  static const socialSignInUrl = '${webUrl}signin/?handoff=salahslot%3A%2F%2Fauth';
+
+  /// Called from the salahslot://auth?code=... deep link.
+  Future<void> loginWithHandoff(String code) => _run(() async {
+        await api.exchangeHandoff(code);
+        await refreshTeams();
+      });
+
   Future<void> register(String name, String email, String password) => _run(() async {
         await api.register(name, email, password);
         await refreshTeams();
@@ -215,6 +262,11 @@ class AppState extends ChangeNotifier {
       });
 
   Future<void> newTeam(String name) => _run(() => _push(newName: name));
+
+  Future<void> renameTeam(RemoteTeam t, String name) => _run(() async {
+        final saved = await api.saveTeam(t.id, name, t.id == currentTeamId ? _teamPayload() : t.data);
+        teams = [for (final x in teams) x.id == saved.id ? saved : x];
+      });
 
   Future<void> deleteTeam(RemoteTeam t) => _run(() async {
         await api.deleteTeam(t.id);

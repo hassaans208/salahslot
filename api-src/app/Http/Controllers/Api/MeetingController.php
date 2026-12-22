@@ -106,7 +106,7 @@ class MeetingController extends Controller
         abort_if($used + count($recipients) > self::DAILY_EMAIL_CAP, 429, 'Daily invite limit reached. Try again tomorrow.');
 
         foreach ($recipients as $a) {
-            Mail::to($a['email'], $a['name'])->send(new MeetingInvite($meeting, $user, $a));
+            Mail::to($a['email'], $a['name'])->queue(new MeetingInvite($meeting, $user, $a)); // sent by the queue worker
         }
         Cache::put($key, $used + count($recipients), now()->endOfDay());
         $meeting->update(['invites_sent_at' => now()]);

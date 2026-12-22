@@ -1,14 +1,20 @@
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
+import 'package:url_launcher/url_launcher.dart';
 import 'package:flutter/services.dart';
 
 import '../engine/engine.dart';
 
+import '../api/api_client.dart';
 import '../state/app_state.dart';
+import 'home_screen.dart' show openWeb;
 
 /// Sign in / sign up when logged out; saved teams + account actions when logged in.
 class AccountScreen extends StatelessWidget {
   final AppState state;
-  const AccountScreen({super.key, required this.state});
+  /// When shown as a tab, called after a team is loaded (instead of closing the screen).
+  final VoidCallback? onTeamLoaded;
+  const AccountScreen({super.key, required this.state, this.onTeamLoaded});
 
   @override
   Widget build(BuildContext context) {
@@ -16,7 +22,7 @@ class AccountScreen extends StatelessWidget {
       listenable: state,
       builder: (context, _) => Scaffold(
         appBar: AppBar(title: Text(state.user == null ? 'Sign in' : 'My account')),
-        body: SafeArea(child: state.user == null ? _AuthForm(state: state) : _Account(state: state)),
+        body: SafeArea(child: state.user == null ? _AuthForm(state: state) : _Account(state: state, onTeamLoaded: onTeamLoaded)),
       ),
     );
   }
@@ -61,6 +67,21 @@ class _AuthFormState extends State<_AuthForm> {
       child: ListView(padding: const EdgeInsets.all(20), children: [
         const Text('Save your teams and use them on the website too.'),
         const SizedBox(height: 16),
+        OutlinedButton.icon(
+          icon: const Icon(Icons.login),
+          label: const Text('Continue with Google, GitHub or Microsoft'),
+          style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(48)),
+          onPressed: busy
+              ? null
+              : () => launchUrl(
+                    Uri.parse(kIsWeb ? '${AppState.webUrl}signin/?return=/' : AppState.socialSignInUrl),
+                    mode: LaunchMode.externalApplication,
+                  ),
+        ),
+        const Padding(
+          padding: EdgeInsets.symmetric(vertical: 12),
+          child: Row(children: [Expanded(child: Divider()), Padding(padding: EdgeInsets.symmetric(horizontal: 8), child: Text('or')), Expanded(child: Divider())]),
+        ),
         if (_signUp)
           TextFormField(
             controller: _name,
@@ -95,6 +116,16 @@ class _AuthFormState extends State<_AuthForm> {
           onPressed: busy ? null : () => setState(() => _signUp = !_signUp),
           child: Text(_signUp ? 'I already have an account' : 'Create an account'),
         ),
+        const SizedBox(height: 12),
+        Text(
+          'By continuing you agree to the Terms and Privacy policy.',
+          textAlign: TextAlign.center,
+          style: TextStyle(fontSize: 12, color: Theme.of(context).hintColor),
+        ),
+        Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+          TextButton(onPressed: () => openWeb('/privacy/'), child: const Text('Privacy policy')),
+          TextButton(onPressed: () => openWeb('/terms/'), child: const Text('Terms')),
+        ]),
       ]),
     );
   }
@@ -102,7 +133,49 @@ class _AuthFormState extends State<_AuthForm> {
 
 class _Account extends StatelessWidget {
   final AppState state;
-  const _Account({required this.state});
+  final VoidCallback? onTeamLoaded;
+  const _Account({required this.state, this.onTeamLoaded});
+
+  Future<void> _rename(BuildContext context, RemoteTeam t) async {
+    final ctl = TextEditingController(text: t.name);
+    final name = await showDialog<String>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Rename team'),
+        content: TextField(controller: ctl, maxLength: 80, autofocus: true),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
+          FilledButton(onPressed: () => Navigator.pop(ctx, ctl.text.trim()), child: const Text('Save')),
+        ],
+      ),
+    );
+    if (name == null || name.isEmpty || name == t.name) return;
+    try {
+      await state.renameTeam(t, name);
+    } catch (e) {
+      if (context.mounted) _snack(context, e);
+    }
+  }
+
+  Future<void> _delete(BuildContext context, RemoteTeam t) async {
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text('Delete "${t.name}"?'),
+        content: const Text('This removes the team from your account on all devices.'),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
+          FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Delete')),
+        ],
+      ),
+    );
+    if (ok != true) return;
+    try {
+      await state.deleteTeam(t);
+    } catch (e) {
+      if (context.mounted) _snack(context, e);
+    }
+  }
 
   Future<void> _newTeam(BuildContext context) async {
     final ctl = TextEditingController(text: 'New team');
@@ -135,8 +208,16 @@ class _Account extends StatelessWidget {
       builder: (ctx) => AlertDialog(
         title: const Text('Delete account?'),
         content: Column(mainAxisSize: MainAxisSize.min, children: [
-          const Text('This permanently deletes your account and saved teams.'),
-          TextField(controller: ctl, obscureText: true, decoration: const InputDecoration(labelText: 'Password')),
+          const Text('This permanently deletes your account, teams and meetings.'),
+          const SizedBox(height: 8),
+          TextField(
+            controller: ctl,
+            obscureText: true,
+            decoration: const InputDecoration(
+              labelText: 'Password',
+              helperText: 'Signed in with Google, GitHub or Microsoft? Type DELETE',
+            ),
+          ),
         ]),
         actions: [
           TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
@@ -230,19 +311,19 @@ class _Account extends StatelessWidget {
               leading: Icon(t.id == state.currentTeamId ? Icons.radio_button_checked : Icons.radio_button_off),
               onTap: () {
                 state.loadTeam(t);
-                Navigator.pop(context);
+                if (onTeamLoaded != null) {
+                  onTeamLoaded!();
+                } else {
+                  Navigator.pop(context);
+                }
               },
-              trailing: IconButton(
-                icon: const Icon(Icons.delete_outline),
-                onPressed: state.busy
-                    ? null
-                    : () async {
-                        try {
-                          await state.deleteTeam(t);
-                        } catch (e) {
-                          if (context.mounted) _snack(context, e);
-                        }
-                      },
+              trailing: PopupMenuButton<String>(
+                enabled: !state.busy,
+                onSelected: (v) => v == 'rename' ? _rename(context, t) : _delete(context, t),
+                itemBuilder: (_) => const [
+                  PopupMenuItem(value: 'rename', child: Text('Rename')),
+                  PopupMenuItem(value: 'delete', child: Text('Delete')),
+                ],
               ),
             ),
           ),
@@ -252,6 +333,10 @@ class _Account extends StatelessWidget {
           onPressed: state.busy ? null : () => _deleteAccount(context),
           child: const Text('Delete account', style: TextStyle(color: Colors.red)),
         ),
+        Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+          TextButton(onPressed: () => openWeb('/privacy/'), child: const Text('Privacy policy')),
+          TextButton(onPressed: () => openWeb('/terms/'), child: const Text('Terms')),
+        ]),
       ]),
     );
   }

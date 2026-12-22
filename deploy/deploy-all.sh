@@ -40,7 +40,8 @@ scp "$APK" "$S:$R/downloads/salahslot.apk"
 (cd "$(dirname "$APK")" && sha256sum app-release.apk | sed 's/app-release/salahslot/') | ssh "$S" "cat > $R/downloads/salahslot.apk.sha256"
 
 step "Server: API update, NGINX headers (idempotent), reload"
-ssh "$S" bash -s <<REMOTE
+scp -q deploy/csp.txt "$S:/tmp/salahslot-csp.txt"
+ssh "$S" "R=$R CONF=$CONF bash -s" <<'REMOTE'
 set -e
 cd $R/api
 composer install --no-dev -o --no-interaction
@@ -48,13 +49,12 @@ php artisan migrate --force
 php artisan config:cache && php artisan route:cache && php artisan view:cache
 chown -R www-data:www-data storage bootstrap/cache
 chown -R root:www-data $R/downloads && chmod 750 $R/downloads && chmod 640 $R/downloads/*
-# Edit the live NGINX file in place (certbot's SSL block stays intact)
+# Live NGINX file is edited in place (certbot's SSL block stays): one CSP for all pages + location permission
 sed -i 's/geolocation=()/geolocation=(self)/g' $CONF
-grep -q googletagmanager $CONF || sed -i \
-  -e "s#img-src 'self' data:;#img-src 'self' data: https://*.google-analytics.com https://*.googletagmanager.com;#g" \
-  -e "s#script-src 'self';#script-src 'self' https://www.googletagmanager.com;#g" \
-  -e "s#connect-src 'self' https://api-salahslot.avinertech.cloud;#connect-src 'self' https://api-salahslot.avinertech.cloud https://*.google-analytics.com https://*.analytics.google.com https://*.googletagmanager.com;#g" \
-  $CONF
+perl -pi -e 'BEGIN { open my $f, "<", "/tmp/salahslot-csp.txt" or die; $c = <$f>; chomp $c } s#add_header Content-Security-Policy "[^"]*" always;#add_header Content-Security-Policy "$c" always;#g' $CONF
+# Emails go through the queue worker
+php artisan queue:restart || true
+systemctl is-enabled salahslot-queue >/dev/null 2>&1 && systemctl restart salahslot-queue || echo "NOTE: queue worker not installed yet (see deploy/PHASE1.md)"
 # Connector: install production deps and restart (skipped until the one-time setup in mcp/README.md is done)
 if systemctl list-unit-files | grep -q salahslot-mcp; then
   cd $R/mcp && npm ci --omit=dev --no-audit --no-fund && systemctl restart salahslot-mcp
@@ -62,6 +62,15 @@ fi
 nginx -t
 systemctl reload php8.4-fpm nginx
 REMOTE
+
+step "Notify search engines (IndexNow: Bing, Yandex, etc.)"
+KEY_FILE=$(ls public/*.txt | grep -E '/[0-9a-f]{32}\.txt$' | head -1)
+if [[ -n "$KEY_FILE" ]]; then
+  KEY=$(basename "$KEY_FILE" .txt)
+  URLS=$(grep -o '<loc>[^<]*' dist/sitemap.xml | sed 's/<loc>//' | head -1000 | python3 -c 'import sys,json;print(json.dumps([l.strip() for l in sys.stdin if l.strip()]))')
+  curl -s -o /dev/null -w "IndexNow: %{http_code}\n" -X POST https://api.indexnow.org/indexnow -H 'Content-Type: application/json' \
+    -d "{\"host\":\"salahslot.avinertech.cloud\",\"key\":\"$KEY\",\"keyLocation\":\"https://salahslot.avinertech.cloud/$KEY.txt\",\"urlList\":$URLS}" || true
+fi
 
 step "Check"
 for u in https://salahslot.avinertech.cloud/ https://salahslot.avinertech.cloud/android/ https://salahslot.avinertech.cloud/download/salahslot.apk https://api-salahslot.avinertech.cloud/api/v1/health https://mcp-salahslot.avinertech.cloud/.well-known/oauth-authorization-server; do
