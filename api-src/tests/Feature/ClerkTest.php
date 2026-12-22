@@ -62,6 +62,16 @@ class ClerkTest extends TestCase
         $this->assertSame('user_new', User::first()->clerk_id);
     }
 
+    public function test_returning_user_is_served_from_local_db_without_clerk_api(): void
+    {
+        $this->postJson('/api/v1/auth/clerk', ['token' => $this->jwt('user_new'), 'device_name' => 'web'])->assertOk();
+        $users = fn () => Http::recorded(fn ($r) => str_contains($r->url(), 'api.clerk.com/v1/users'))->count();
+        $before = $users();
+        $this->postJson('/api/v1/auth/clerk', ['token' => $this->jwt('user_new'), 'device_name' => 'web'])
+            ->assertOk()->assertJsonPath('user.email', 'new@example.com');
+        $this->assertSame($before, $users());
+    }
+
     public function test_links_existing_password_account_by_verified_email(): void
     {
         $this->postJson('/api/v1/auth/register', ['name' => 'H', 'email' => 'h@test.com', 'password' => 'secret123', 'device_name' => 'x']);

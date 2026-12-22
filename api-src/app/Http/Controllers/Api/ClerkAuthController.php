@@ -29,6 +29,10 @@ class ClerkAuthController extends Controller
         ]);
         try {
             $claims = $this->clerk->verify($v['token']);
+            // Returning user: already registered locally, so skip the Clerk Backend API round trip.
+            if ($known = User::where('clerk_id', $claims['sub'])->first()) {
+                return response()->json($this->tokenPayload($known, $v['device_name']));
+            }
             $info = $this->clerk->user($claims['sub']);
         } catch (RuntimeException $e) {
             return response()->json(['message' => $e->getMessage()], 401);

@@ -289,11 +289,17 @@ function setAuthMode(up) {
   $('#aPass').autocomplete = up ? 'new-password' : 'current-password';
   $('#authErr').textContent = '';
 }
-const openAuth = () => { setAuthMode(false); $('#authDialog').showModal(); };
+const openPasswordAuth = () => { setAuthMode(false); $('#authDialog').showModal(); };
+// Clerk (Google / GitHub / Microsoft / email) is the main sign-in; password dialog stays as a fallback.
+const openAuth = () => {
+  if (!import.meta.env.VITE_CLERK_PUBLISHABLE_KEY) return openPasswordAuth();
+  track('signin_redirect');
+  location.href = '/signin/?return=' + encodeURIComponent(location.pathname + location.hash);
+};
 if (import.meta.env.VITE_CLERK_PUBLISHABLE_KEY) $('#socialBtn').hidden = false;
 if (new URLSearchParams(location.search).get('signin') === 'password') {
   history.replaceState(null, '', location.pathname);
-  setTimeout(() => openAuth(), 50);
+  setTimeout(() => openPasswordAuth(), 50);
 }
 $('#acct').onclick = async () => {
   if (session.user) {
