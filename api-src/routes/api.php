@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Api\AuthController;
+use App\Http\Controllers\Api\BillingController;
 use App\Http\Controllers\Api\ClerkAuthController;
 use App\Http\Controllers\Api\DayController;
 use App\Http\Controllers\Api\GoogleController;
@@ -20,6 +21,7 @@ Route::prefix('v1')->group(function () {
     });
 
     Route::get('shared/{token}', [TeamController::class, 'shared'])->middleware('throttle:60,1');
+    Route::post('billing/webhook', [BillingController::class, 'webhook'])->middleware('throttle:120,1');
     Route::get('google/callback', [GoogleController::class, 'callback'])->middleware('throttle:20,1');
 
     Route::middleware('auth:sanctum')->group(function () {
@@ -34,6 +36,9 @@ Route::prefix('v1')->group(function () {
 
         Route::apiResource('meetings', MeetingController::class)->only(['index', 'store', 'show', 'destroy']);
         Route::post('meetings/{meeting}/send', [MeetingController::class, 'send'])->middleware('throttle:10,1');
+
+        Route::post('billing/checkout', [BillingController::class, 'checkout'])->middleware('throttle:10,1');
+        Route::post('billing/portal', [BillingController::class, 'portal'])->middleware('throttle:10,1');
 
         Route::put('me/location', [LocationController::class, 'update']);
         Route::delete('me/location', [LocationController::class, 'destroy']);

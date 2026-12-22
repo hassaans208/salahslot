@@ -42,6 +42,7 @@
       </nav>
       <div class="top-actions">
         <button id="themeToggle" class="icon-btn" type="button" aria-label="Toggle dark mode" title="Toggle dark mode">◐</button>
+        <button id="proBtn" class="pro-btn small-btn" type="button" hidden>Go Pro</button>
         <button id="acct" class="ghost small-btn" type="button">Sign in</button>
       </div>
     </div>
@@ -196,6 +197,25 @@
           <button type="button" id="authClose" class="ghost">Close</button>
         </div>
       </form>
+    </dialog>
+    <dialog id="proDialog">
+      <div class="pro-dlg">
+        <h3>SalahSlot Pro</h3>
+        <p class="muted" id="proReason">More room for bigger teams and busier days.</p>
+        <ul class="pro-list">
+          <li><b>50 saved teams</b> <span class="muted">(free: 3)</span></li>
+          <li><b>50 people per team</b> <span class="muted">(free: 8)</span></li>
+          <li><b>30 AI "My day" overviews a day</b> <span class="muted">(free: 3)</span></li>
+          <li>Prayer-time blocking, Ramadan mode and the planner stay <b>free for everyone</b></li>
+        </ul>
+        <div class="pro-plans">
+          <button type="button" class="pro-plan" data-period="monthly"><span class="pro-price">$3</span><span class="muted">per month</span></button>
+          <button type="button" class="pro-plan best" data-period="yearly"><span class="pro-tag">Save 20%</span><span class="pro-price">$29</span><span class="muted">per year</span></button>
+        </div>
+        <p class="muted tiny">Secure checkout by Kelviq, our merchant of record. Cancel anytime. Taxes may apply. <a href="/terms/">Terms</a></p>
+        <p id="proNote" class="err small" role="status"></p>
+        <div class="row-end"><button type="button" class="ghost" id="proClose">Not now</button></div>
+      </div>
     </dialog>
     <!--dlg-end-->
   </main>

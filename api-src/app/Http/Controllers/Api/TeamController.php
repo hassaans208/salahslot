@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\TeamRequest;
 use App\Models\Team;
+use App\Support\Plan;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
@@ -20,8 +21,12 @@ class TeamController extends Controller
 
     public function store(TeamRequest $request): JsonResponse
     {
-        if ($request->user()->teams()->count() >= 50) {
-            return response()->json(['message' => 'Team limit reached (50).'], 422);
+        $limits = $request->user()->limits();
+        if ($request->user()->teams()->count() >= $limits['teams']) {
+            return response()->json(Plan::upgrade("Your plan allows {$limits['teams']} saved teams. Upgrade to Pro for more."), 402);
+        }
+        if ($over = $this->membersOver($request)) {
+            return $over;
         }
         $team = $request->user()->teams()->create($request->validatedTeam());
 
@@ -38,6 +43,9 @@ class TeamController extends Controller
     public function update(TeamRequest $request, Team $team): JsonResponse
     {
         $this->authorizeOwner($request, $team);
+        if ($over = $this->membersOver($request)) {
+            return $over;
+        }
         $team->update($request->validatedTeam());
 
         return response()->json(['data' => $team->fresh()->toApi()]);
@@ -80,5 +88,14 @@ class TeamController extends Controller
     {
         // 404 instead of 403 so team ids can't be probed
         abort_unless($team->user_id === $request->user()->id, 404);
+    }
+
+    private function membersOver(TeamRequest $request): ?JsonResponse
+    {
+        $max = $request->user()->limits()['members'];
+
+        return count($request->input('data.members', [])) > $max
+            ? response()->json(Plan::upgrade("Your plan allows $max people per team. Upgrade to Pro for more."), 402)
+            : null;
     }
 }

@@ -18,6 +18,7 @@ export class ApiError extends Error {
     const first = body?.errors && Object.values(body.errors)[0]?.[0];
     super(first || body?.message || `Request failed (${status})`);
     this.status = status;
+    this.code = body?.code;
   }
 }
 
@@ -39,6 +40,8 @@ async function request(method, path, body) {
   if (res.status === 401) session.clear();
   if (!res.ok) {
     track('api_error', { endpoint: endpointOf(path), method, status: res.status, message: data?.message || '' });
+    // Plan limit hit: the page shows the "Upgrade to Pro" dialog
+    if (data?.code === 'upgrade_required') window.dispatchEvent(new CustomEvent('ss:upgrade', { detail: data.message }));
     throw new ApiError(res.status, data);
   }
   return data;
@@ -56,6 +59,8 @@ export const api = {
   async me() { const r = await request('GET', '/me'); session.save(session.token, r.user); return r.user; },
   setLocation: (loc) => request('PUT', '/me/location', loc).then((r) => { session.save(session.token, r.user); return r.user; }),
   clearLocation: () => request('DELETE', '/me/location').then((r) => { session.save(session.token, r.user); return r.user; }),
+  checkout: (period) => request('POST', '/billing/checkout', { period, return: location.pathname }).then((r) => r.url),
+  billingPortal: () => request('POST', '/billing/portal').then((r) => r.url),
   googleConnect: () => request('POST', '/google/connect').then((r) => r.url),
   googleDisconnect: () => request('DELETE', '/google').then((r) => { session.save(session.token, r.user); return r.user; }),
   googleSync: () => request('POST', '/google/sync'),

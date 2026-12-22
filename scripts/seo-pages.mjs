@@ -286,7 +286,7 @@ urls.push(page({
       <p>The website uses Google Analytics 4 to count page views and feature usage (for example "meeting scheduled" or "error happened"). Google signals and ad personalization are turned off, and we do not send names or email addresses to analytics. The Android app does not use analytics.</p>
 
       <h2>6. Sharing</h2>
-      <p>We do not sell or rent personal data. We share data only with service providers needed to run SalahSlot: our server host, our email delivery provider, Google (Calendar API if you connect it, Gemini API for AI overview, Analytics on the website), or when required by law.</p>
+      <p>We do not sell or rent personal data. We share data only with service providers needed to run SalahSlot: our server host, our email delivery provider, Kelviq (payment processing for SalahSlot Pro; we never see or store card details), Google (Calendar API if you connect it, Gemini API for AI overview, Analytics on the website), or when required by law.</p>
 
       <h2>7. Storage and security</h2>
       <p>Data is stored on our server and transmitted over HTTPS. Passwords are hashed and Google refresh tokens are encrypted. Access to production systems is limited to the operator.</p>
@@ -320,13 +320,16 @@ urls.push(page({
   body: `
     <section class="content pair legal">
       <h2>The service</h2>
-      <p>SalahSlot helps you find meeting times across time zones that avoid prayer times. It is provided free of charge, "as is", by Aviner Technologies.</p>
+      <p>SalahSlot helps you find meeting times across time zones that avoid prayer times. It is provided "as is" by Aviner Technologies. The planner, prayer-time blocking and Ramadan mode are free. An optional paid plan, SalahSlot Pro, adds higher limits.</p>
+      <h2>SalahSlot Pro, billing and refunds</h2>
+      <p>SalahSlot Pro costs US$3 per month or US$29 per year, plus any applicable taxes, and renews automatically until you cancel. It raises your limits to 50 saved teams, 50 people per team and 30 AI overviews per day (free: 3 teams, 8 people per team, 3 AI overviews per day). Payments are processed by Kelviq, which acts as our merchant of record and reseller: Kelviq's checkout terms also apply and it appears on your statement.</p>
+      <p>You can cancel anytime from "Pro ✓" (Manage billing). Pro stays active until the end of the period you paid for, and then your account returns to the free plan. Nothing is deleted: teams above the free limit stay saved, but you can't add more until you are within the limit. If you're not happy, email us within 14 days of a payment and we'll refund it in full.</p>
       <h2>Prayer time accuracy</h2>
       <p>Prayer times are calculated astronomically and may differ by a few minutes from your local mosque. Check important times yourself.</p>
       <h2>Your account and content</h2>
       <p>You are responsible for the information you enter, including other people's names and email addresses, and for having permission to send them invites. Don't use SalahSlot to send spam or unlawful content. We may suspend accounts that abuse the service.</p>
       <h2>Third-party services</h2>
-      <p>Google Calendar, Google Meet, Microsoft Teams, Zoom and Google Gemini are third-party services with their own terms. Connecting them is optional.</p>
+      <p>Google Calendar, Google Meet, Microsoft Teams, Zoom, Google Gemini and Kelviq (payments) are third-party services with their own terms. Connecting them is optional.</p>
       <h2>Liability</h2>
       <p>To the extent allowed by law, we are not liable for missed meetings, scheduling errors or indirect losses arising from using SalahSlot.</p>
       <h2>Changes and contact</h2>

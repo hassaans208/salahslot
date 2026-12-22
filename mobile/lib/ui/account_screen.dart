@@ -249,6 +249,7 @@ class _Account extends StatelessWidget {
     return RefreshIndicator(
       onRefresh: () async {
         try {
+          await state.refreshUser();
           await state.refreshTeams();
           await state.refreshMeetings();
         } catch (e) {
@@ -261,6 +262,7 @@ class _Account extends StatelessWidget {
           title: Text(u.name),
           subtitle: Text(u.email),
         ),
+        _ProCard(state: state),
         const SizedBox(height: 8),
         Text(state.syncNote.isEmpty ? 'Changes sync automatically.' : '${state.syncNote} · changes sync automatically',
             style: const TextStyle(color: Colors.black54)),
@@ -348,6 +350,71 @@ class _Account extends StatelessWidget {
           TextButton(onPressed: () => openWeb('/terms/'), child: const Text('Terms')),
         ]),
       ]),
+    );
+  }
+}
+
+/// SalahSlot Pro: upgrade (Kelviq hosted checkout in the browser) or manage billing.
+class _ProCard extends StatelessWidget {
+  final AppState state;
+  const _ProCard({required this.state});
+
+  Future<void> _open(BuildContext context, Future<String> Function() getUrl) async {
+    try {
+      final url = await getUrl();
+      await launchUrl(Uri.parse(url), mode: LaunchMode.externalApplication);
+      if (context.mounted) _snack(context, 'After paying, pull down here to refresh.');
+    } catch (e) {
+      if (context.mounted) _snack(context, e);
+    }
+  }
+
+  Future<void> _upgrade(BuildContext context) async {
+    final period = await showModalBottomSheet<String>(
+      context: context,
+      showDragHandle: true,
+      builder: (ctx) => SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
+          child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+            const Text('SalahSlot Pro', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800)),
+            const SizedBox(height: 8),
+            const Text('• 50 saved teams (free: 3)\n• 50 people per team (free: 8)\n• 30 AI "My day" overviews a day (free: 3)\n'
+                '• Prayer blocking and Ramadan mode stay free'),
+            const SizedBox(height: 16),
+            FilledButton(
+              onPressed: () => Navigator.pop(ctx, 'yearly'),
+              style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(50)),
+              child: const Text(r'$29 per year · save 20%'),
+            ),
+            const SizedBox(height: 8),
+            OutlinedButton(
+              onPressed: () => Navigator.pop(ctx, 'monthly'),
+              style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(50)),
+              child: const Text(r'$3 per month'),
+            ),
+            const SizedBox(height: 8),
+            Text('Secure checkout by Kelviq. Cancel anytime. Taxes may apply.',
+                style: TextStyle(fontSize: 12, color: Theme.of(ctx).hintColor)),
+          ]),
+        ),
+      ),
+    );
+    if (period != null && context.mounted) await _open(context, () => state.api.checkoutUrl(period));
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final pro = state.user?.isPro ?? false;
+    return Card(
+      child: ListTile(
+        leading: Icon(pro ? Icons.workspace_premium : Icons.star_outline, color: Theme.of(context).colorScheme.primary),
+        title: Text(pro ? 'SalahSlot Pro' : 'Free plan'),
+        subtitle: Text(pro ? 'Thanks for supporting SalahSlot' : 'More teams, people and AI overviews with Pro'),
+        trailing: pro
+            ? TextButton(onPressed: () => _open(context, state.api.billingPortalUrl), child: const Text('Manage'))
+            : FilledButton(onPressed: () => _upgrade(context), child: const Text('Go Pro')),
+      ),
     );
   }
 }

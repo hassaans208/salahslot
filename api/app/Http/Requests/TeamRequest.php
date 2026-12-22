@@ -26,7 +26,7 @@ class TeamRequest extends FormRequest
             'data.opts.jumuah' => ['required', 'boolean'],
             'data.opts.ramadan' => ['required', 'boolean'],
             'data.opts.weekendOff' => ['required', 'boolean'],
-            'data.members' => ['required', 'array', 'min:1', 'max:20'],
+            'data.members' => ['required', 'array', 'min:1', 'max:100'], // plan limit checked in the controller
             'data.members.*.name' => ['required', 'string', 'max:40'],
             'data.members.*.email' => ['nullable', 'email', 'max:190'],
             'data.members.*.city' => ['required', 'string', 'max:80'],

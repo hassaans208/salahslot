@@ -220,3 +220,20 @@ a.btn-social { display: block; text-align: center; text-decoration: none; paddin
 [hidden] { display: none !important; }
 .answer { margin-top: 28px; }
 .answer h2 { font-size: 1.1rem; }
+
+/* SalahSlot Pro */
+.pro-btn { background: var(--accent); color: #1b1407; border: 0; font-weight: 700; border-radius: 999px; padding: 6px 12px; cursor: pointer; }
+.pro-btn.is-pro { background: transparent; color: var(--accent); border: 1px solid var(--accent); }
+#proDialog { max-width: 440px; width: calc(100% - 32px); }
+.pro-dlg h3 { margin: 0 0 4px; }
+.pro-list { list-style: none; padding: 0; margin: 14px 0; display: grid; gap: 8px; }
+.pro-list li { padding-left: 22px; position: relative; }
+.pro-list li::before { content: '✓'; position: absolute; left: 0; color: var(--brand); font-weight: 800; }
+.pro-plans { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 12px 0 8px; }
+.pro-plan { position: relative; display: grid; gap: 2px; justify-items: center; padding: 16px 8px; border-radius: 12px; border: 1px solid var(--line); background: var(--bg); color: var(--ink); cursor: pointer; }
+.pro-plan:hover:not(:disabled) { border-color: var(--brand); }
+.pro-plan.best { border: 2px solid var(--brand); }
+.pro-plan:disabled { opacity: .6; cursor: wait; }
+.pro-price { font-size: 1.6rem; font-weight: 800; }
+.pro-tag { position: absolute; top: -10px; background: var(--brand); color: var(--brand-ink); font-size: .7rem; font-weight: 700; padding: 2px 8px; border-radius: 999px; }
+.row-end { display: flex; justify-content: flex-end; }

@@ -14,11 +14,13 @@ class User extends Authenticatable
 
     protected $fillable = ['name', 'email', 'password'];
 
-    protected $hidden = ['password', 'remember_token', 'google_refresh_token', 'clerk_id'];
+    protected $hidden = ['password', 'remember_token', 'google_refresh_token', 'clerk_id', 'billing_customer_id'];
 
     protected function casts(): array
     {
         return [
+            'plan_renews_at' => 'datetime',
+            'plan_ends_at' => 'datetime',
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
             'google_refresh_token' => 'encrypted',
@@ -40,7 +42,25 @@ class User extends Authenticatable
                 'tz' => $this->location_tz, 'label' => $this->location_label,
             ] : null,
             'google' => $this->google_connected_at ? ['email' => $this->google_email] : null,
+            'plan' => [
+                'name' => $this->isPro() ? 'pro' : 'free',
+                'period' => $this->plan_period,
+                'renews_at' => $this->plan_renews_at?->toIso8601String(),
+                'ends_at' => $this->plan_ends_at?->toIso8601String(),
+                'limits' => $this->limits(),
+            ],
         ];
+    }
+
+    /** Pro while the subscription is active/trialing and not past a scheduled end. */
+    public function isPro(): bool
+    {
+        return $this->plan === 'pro' && (! $this->plan_ends_at || $this->plan_ends_at->isFuture());
+    }
+
+    public function limits(): array
+    {
+        return \App\Support\Plan::limits($this->isPro());
     }
 
     public function teams(): HasMany

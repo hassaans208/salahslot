@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\User;
 use App\Services\GeminiClient;
 use App\Services\GoogleCalendar;
+use App\Support\Plan;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
@@ -63,7 +64,12 @@ class DayController extends Controller
         $fromCache = (bool) $cached;
         if (! $cached) {
             $used = (int) Cache::get($limitKey, 0);
-            abort_if($used >= config('salahslot.gemini.daily_limit'), 429, 'Daily AI limit reached. Try again tomorrow.');
+            $max = $user->limits()['ai_daily'];
+            if ($used >= $max) {
+                return $user->isPro()
+                    ? response()->json(['message' => 'Daily AI limit reached. Try again tomorrow.'] + $day, 429)
+                    : response()->json(Plan::upgrade("Free plan includes $max AI overviews a day. Upgrade to Pro for more.") + $day, 402);
+            }
             try {
                 $cached = $this->gemini->json($this->systemPrompt(), json_encode($facts, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE), $this->schema());
             } catch (RuntimeException $e) {

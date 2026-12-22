@@ -182,6 +182,11 @@ class AppState extends ChangeNotifier {
   }
 
   /// Pull on start / sign-in. Newer side wins.
+  Future<void> refreshUser() async {
+    await api.me();
+    notifyListeners();
+  }
+
   Future<void> refreshTeams() async {
     _syncReady = false;
     if (api.token == null) return;

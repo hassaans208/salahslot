@@ -206,6 +206,10 @@ function loadRemoteTeam(t) {
 function renderAccount() {
   const u = session.user;
   $('#acct').textContent = u ? `${u.name} · Sign out` : 'Sign in';
+  const pro = u?.plan?.name === 'pro';
+  $('#proBtn').hidden = !u;
+  $('#proBtn').textContent = pro ? 'Pro ✓' : 'Go Pro';
+  $('#proBtn').classList.toggle('is-pro', pro);
   $('#renameTeam').hidden = $('#delTeam').hidden = !(u && state.currentTeamId);
   $('#newTeam').textContent = u ? 'New team' : 'Sign in to sync';
   $('#myTeams').innerHTML = `<option value="">${u ? 'My teams…' : 'Not synced'}</option>` +
@@ -507,3 +511,44 @@ bindControls();
 renderMembers();
 update();
 refreshTeams();
+
+// ---- SalahSlot Pro (Kelviq checkout) ----
+const openPro = (reason) => {
+  if (!session.token) return openAuth();
+  $('#proReason').textContent = reason || 'More room for bigger teams and busier days.';
+  $('#proNote').textContent = '';
+  $('#proDialog').showModal();
+  track('pro_dialog_open', { reason: reason ? 'limit' : 'button' });
+};
+window.addEventListener('ss:upgrade', (e) => openPro(e.detail));
+$('#proBtn').onclick = async () => {
+  if (session.user?.plan?.name !== 'pro') return openPro();
+  try { track('billing_portal_open'); location.href = await api.billingPortal(); } catch (e) { toast(e.message); }
+};
+$('#proClose').onclick = () => $('#proDialog').close();
+document.querySelectorAll('.pro-plan').forEach((b) => {
+  b.onclick = async () => {
+    const period = b.dataset.period;
+    $('#proNote').textContent = '';
+    document.querySelectorAll('.pro-plan').forEach((x) => { x.disabled = true; });
+    track('pro_checkout_start', { period });
+    try { location.href = await api.checkout(period); }
+    catch (e) {
+      $('#proNote').textContent = e.message;
+      track('pro_checkout_failed', { period, status: e.status || 0, message: e.message });
+      document.querySelectorAll('.pro-plan').forEach((x) => { x.disabled = false; });
+    }
+  };
+});
+// Back from checkout: the webhook may land a few seconds later, so check a few times.
+if (new URLSearchParams(location.search).get('upgraded') === '1') {
+  history.replaceState(null, '', location.pathname + location.hash);
+  track('pro_checkout_success');
+  toast('Thanks! Activating Pro…');
+  let tries = 0;
+  const check = async () => {
+    try { const u = await api.me(); renderAccount(); if (u?.plan?.name === 'pro') return toast('Pro is active. Thank you!'); } catch { /* retry */ }
+    if (++tries < 6) setTimeout(check, 3000); else toast('Payment received. Pro will appear within a minute.');
+  };
+  if (session.token) setTimeout(check, 1500);
+}

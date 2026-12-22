@@ -8,7 +8,6 @@ return [
         'key' => env('GEMINI_API_KEY'),
         'model' => env('GEMINI_MODEL', 'gemini-3.5-flash-lite'),
         'fallbacks' => env('GEMINI_FALLBACK_MODELS', 'gemini-3.1-flash-lite,gemini-3.6-flash,gemini-3.5-flash'),
-        'daily_limit' => (int) env('GEMINI_DAILY_LIMIT', 30), // overviews per user per day
         // Google user data (Calendar events) is NOT sent to Gemini by default: Google's Limited Use policy
         // forbids it being used to improve AI models, which the free Gemini tier may do.
         // Only turn on with a paid Gemini tier AND an updated privacy policy.
@@ -27,6 +26,20 @@ return [
 
     // Where a signed-in web session may hand a one-time code to (mobile app deep link, Claude connector)
     'handoff_redirects' => array_filter(array_map('trim', explode(',', env('HANDOFF_REDIRECTS', 'salahslot://auth,https://mcp-salahslot.avinertech.cloud/oauth/clerk')))),
+
+    // SalahSlot Pro via Kelviq (merchant of record). Prayer blocking and Ramadan mode stay free.
+    'billing' => [
+        'kelviq' => [
+            'server_key' => env('KELVIQ_SERVER_KEY'),
+            'webhook_secret' => env('KELVIQ_WEBHOOK_SECRET'),
+            'plan' => env('KELVIQ_PLAN', 'salahslot-pro'),
+            'sandbox' => (bool) env('KELVIQ_SANDBOX', true),
+        ],
+        'limits' => [
+            'free' => ['teams' => (int) env('FREE_TEAMS', 3), 'members' => (int) env('FREE_MEMBERS', 8), 'ai_daily' => (int) env('FREE_AI_DAILY', 3)],
+            'pro' => ['teams' => (int) env('PRO_TEAMS', 50), 'members' => (int) env('PRO_MEMBERS', 50), 'ai_daily' => (int) env('PRO_AI_DAILY', 30)],
+        ],
+    ],
 
     'google' => [
         'client_id' => env('GOOGLE_CLIENT_ID'),
