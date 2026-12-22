@@ -412,7 +412,38 @@ function renderDayCard() {
   $('#locBtn').textContent = u.location ? `📍 ${u.location.label || 'Location set'} · clear` : '📍 Use my location';
   $('#gBtn').textContent = u.google ? `Google: ${u.google.email} · disconnect` : 'Connect Google Calendar';
   $('#gSync').hidden = !u.google;
+  renderPrayerBlock(u);
 }
+
+// ---- Auto prayer blocker (free) ----
+const PB_PRAYERS = [['fajr', 'Fajr'], ['dhuhr', 'Dhuhr'], ['asr', 'Asr'], ['maghrib', 'Maghrib'], ['isha', 'Isha']];
+function renderPrayerBlock(u) {
+  const pb = u.prayer_block || { enabled: false, minutes: 20, prayers: PB_PRAYERS.map((p) => p[0]) };
+  $('#pbOn').checked = !!pb.enabled;
+  $('#pbOpts').hidden = !pb.enabled;
+  if (pb.method) $('#pbMethod').value = pb.method;
+  if (pb.madhab) $('#pbMadhab').value = pb.madhab;
+  $('#pbMinutes').value = String(pb.minutes || 20);
+  $('#pbPrayers').innerHTML = PB_PRAYERS.map(([k, l]) =>
+    `<label class="chip-check"><input type="checkbox" value="${k}" ${pb.prayers?.includes(k) ? 'checked' : ''}/> ${l}</label>`).join('');
+  $('#pbInfo').textContent = !pb.enabled
+    ? (!u.location || !u.google ? 'Needs your location and Google Calendar connected (buttons above).' : '')
+    : pb.error ? `Couldn't update your calendar: ${pb.error}`
+    : pb.synced_at ? `On. Next 7 days blocked · updated ${new Date(pb.synced_at).toLocaleString()}` : 'On. Adding the next 7 days to your calendar…';
+}
+async function savePrayerBlock(enabled) {
+  const prayers = [...document.querySelectorAll('#pbPrayers input:checked')].map((i) => i.value);
+  if (enabled && !prayers.length) { toast('Pick at least one prayer'); return renderPrayerBlock(session.user); }
+  try {
+    await api.setPrayerBlock({ enabled, method: $('#pbMethod').value, madhab: $('#pbMadhab').value, minutes: +$('#pbMinutes').value, prayers });
+    track(enabled ? 'prayer_block_on' : 'prayer_block_off', { minutes: +$('#pbMinutes').value, prayers: prayers.length });
+    if (enabled) toast('Prayer times will appear as busy in your Google Calendar shortly');
+  } catch (e) { toast(e.message); track('prayer_block_failed', { status: e.status || 0 }); }
+  renderPrayerBlock(session.user);
+}
+$('#pbOn').onchange = () => savePrayerBlock($('#pbOn').checked);
+['#pbMethod', '#pbMadhab', '#pbMinutes'].forEach((s) => { $(s).onchange = () => $('#pbOn').checked && savePrayerBlock(true); });
+$('#pbPrayers').onchange = () => $('#pbOn').checked && savePrayerBlock(true);
 
 async function loadDay() {
   if (!session.token) return;

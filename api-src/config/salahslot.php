@@ -42,6 +42,12 @@ return [
         ],
     ],
 
+    // Auto prayer blocker: prayer times come from the shared adhan engine in mcp/.
+    'prayer' => [
+        'node' => env('NODE_BIN', 'node'),
+        'script' => env('PRAYER_SCRIPT', base_path('../mcp/bin/prayer-times.mjs')),
+    ],
+
     'google' => [
         'client_id' => env('GOOGLE_CLIENT_ID'),
         'client_secret' => env('GOOGLE_CLIENT_SECRET'),

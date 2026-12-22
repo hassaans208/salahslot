@@ -87,7 +87,7 @@ class GoogleCalendar
             Http::asForm()->timeout(10)->post(self::REVOKE, ['token' => $user->google_refresh_token]);
         }
         Cache::forget($this->cacheKey($user));
-        $user->forceFill(['google_email' => null, 'google_refresh_token' => null, 'google_connected_at' => null])->save();
+        $user->forceFill(['google_email' => null, 'google_refresh_token' => null, 'google_connected_at' => null, 'prayer_block' => false])->save();
         $user->meetings()->update(['google_event_id' => null]);
     }
 
@@ -111,7 +111,8 @@ class GoogleCalendar
                 'start' => $e['start']['dateTime'] ?? $e['start']['date'] ?? null,
                 'end' => $e['end']['dateTime'] ?? $e['end']['date'] ?? null,
                 'all_day' => isset($e['start']['date']),
-                'from_salahslot' => isset($e['extendedProperties']['private']['salahslot_meeting']),
+                // our meetings and our prayer blocks (both already known to SalahSlot)
+                'from_salahslot' => isset($e['extendedProperties']['private']['salahslot_meeting']) || isset($e['extendedProperties']['private']['salahslot_kind']),
             ])->values()->all();
     }
 
@@ -142,6 +143,69 @@ class GoogleCalendar
         }
         $res = Http::withToken($this->accessToken($user))->timeout(15)
             ->delete(self::EVENTS.'/'.$m->google_event_id.'?sendUpdates=none');
+        if ($res->failed() && ! in_array($res->status(), [404, 410], true)) {
+            $this->check($res, $user);
+        }
+    }
+
+    /** Prayer blocks we created, keyed by "YYYY-MM-DD_prayer". Never reads other events. */
+    public function prayerEvents(User $user, Carbon $from, Carbon $to): array
+    {
+        $out = [];
+        $page = null;
+        do {
+            $res = Http::withToken($this->accessToken($user))->timeout(15)->get(self::EVENTS, array_filter([
+                'timeMin' => $from->toIso8601ZuluString(),
+                'timeMax' => $to->toIso8601ZuluString(),
+                'privateExtendedProperty' => 'salahslot_kind=prayer',
+                'singleEvents' => 'true',
+                'maxResults' => 250,
+                'pageToken' => $page,
+            ]));
+            $this->check($res, $user);
+            foreach ($res->json('items', []) as $e) {
+                $key = $e['extendedProperties']['private']['salahslot_prayer'] ?? null;
+                if (! $key || ($e['status'] ?? '') === 'cancelled' || ! isset($e['start']['dateTime'])) {
+                    continue;
+                }
+                if (isset($out[$key])) { // stray duplicate from an interrupted run
+                    $this->deleteEvent($user, $e['id']);
+
+                    continue;
+                }
+                $out[$key] = [
+                    'id' => $e['id'],
+                    'title' => $e['summary'] ?? '',
+                    'start' => Carbon::parse($e['start']['dateTime'])->utc(),
+                    'end' => Carbon::parse($e['end']['dateTime'])->utc(),
+                ];
+            }
+            $page = $res->json('nextPageToken');
+        } while ($page);
+
+        return $out;
+    }
+
+    public function savePrayerEvent(User $user, ?string $eventId, string $key, string $title, Carbon $start, Carbon $end): void
+    {
+        $body = [
+            'summary' => $title,
+            'description' => 'Prayer time, blocked automatically by SalahSlot. Turn it off in SalahSlot → My day.',
+            'start' => ['dateTime' => $start->toIso8601ZuluString(), 'timeZone' => 'UTC'],
+            'end' => ['dateTime' => $end->toIso8601ZuluString(), 'timeZone' => 'UTC'],
+            'transparency' => 'opaque', // shows as busy
+            'reminders' => ['useDefault' => false],
+            'source' => ['title' => 'SalahSlot', 'url' => config('salahslot.frontend_url')],
+            'extendedProperties' => ['private' => ['salahslot_kind' => 'prayer', 'salahslot_prayer' => $key]],
+        ];
+        $req = Http::withToken($this->accessToken($user))->timeout(15);
+        $res = $eventId ? $req->patch(self::EVENTS.'/'.$eventId.'?sendUpdates=none', $body) : $req->post(self::EVENTS.'?sendUpdates=none', $body);
+        $this->check($res, $user);
+    }
+
+    public function deleteEvent(User $user, string $eventId): void
+    {
+        $res = Http::withToken($this->accessToken($user))->timeout(15)->delete(self::EVENTS.'/'.$eventId.'?sendUpdates=none');
         if ($res->failed() && ! in_array($res->status(), [404, 410], true)) {
             $this->check($res, $user);
         }

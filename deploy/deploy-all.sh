@@ -54,6 +54,8 @@ sed -i 's/geolocation=()/geolocation=(self)/g' $CONF
 perl -pi -e 'BEGIN { open my $f, "<", "/tmp/salahslot-csp.txt" or die; $c = <$f>; chomp $c } s#add_header Content-Security-Policy "[^"]*" always;#add_header Content-Security-Policy "$c" always;#g' $CONF
 # Emails go through the queue worker
 php artisan queue:restart || true
+# Auto prayer blocker: hourly, each user refreshed about once a day (idempotent)
+echo "23 * * * * www-data cd $R/api && /usr/bin/php artisan prayers:sync >> /dev/null 2>&1" > /etc/cron.d/salahslot-prayers
 systemctl is-enabled salahslot-queue >/dev/null 2>&1 && systemctl restart salahslot-queue || echo "NOTE: queue worker not installed yet (see deploy/PHASE1.md)"
 # Connector: install production deps and restart (skipped until the one-time setup in mcp/README.md is done)
 if systemctl list-unit-files | grep -q salahslot-mcp; then

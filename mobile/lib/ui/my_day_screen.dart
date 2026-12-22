@@ -131,6 +131,22 @@ class _MyDayScreenState extends State<MyDayScreen> with WidgetsBindingObserver {
                     child: const Text('Sync now'),
                   ),
               ]),
+              const SizedBox(height: 8),
+              Card(
+                child: SwitchListTile(
+                  value: u?.prayerBlockOn ?? false,
+                  title: const Text('Block my prayer times'),
+                  subtitle: Text(_prayerBlockNote(u)),
+                  secondary: const Icon(Icons.mosque_outlined),
+                  onChanged: day.loading || u == null || ((u.location == null || u.googleEmail == null) && !u.prayerBlockOn)
+                      ? null
+                      : (on) async {
+                          await day.setPrayerBlock(on);
+                          if (mounted) setState(() {});
+                          if (on && day.error == null && mounted) _snack('Prayer times will show as busy in Google Calendar shortly');
+                        },
+                ),
+              ),
               const Padding(
                 padding: EdgeInsets.only(top: 20, bottom: 6),
                 child: Text('Schedule', style: TextStyle(fontWeight: FontWeight.w700)),
@@ -155,5 +171,14 @@ class _MyDayScreenState extends State<MyDayScreen> with WidgetsBindingObserver {
         );
       },
     );
+  }
+
+  String _prayerBlockNote(dynamic u) {
+    if (u == null) return '';
+    final pb = u.prayerBlock as Map<String, dynamic>?;
+    if (u.location == null || u.googleEmail == null) return 'Free · needs your location and Google Calendar (above)';
+    if (pb == null || pb['enabled'] != true) return 'Free · adds a busy block for each prayer in Google Calendar';
+    if (pb['error'] != null) return "Couldn't update your calendar: ${pb['error']}";
+    return pb['synced_at'] != null ? 'On · next 7 days blocked in Google Calendar' : 'On · adding the next 7 days…';
   }
 }

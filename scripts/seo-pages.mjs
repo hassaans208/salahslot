@@ -274,6 +274,7 @@ urls.push(page({
         <li>To add the meetings you schedule in SalahSlot to your Google Calendar, and to update or remove them when you change or delete the meeting. Google sends no emails for these events.</li>
       </ul>
       <p>We do not use Google user data for advertising, we do not sell it, we do not let humans read it (except with your explicit permission, for security reasons, to comply with law, or when it is aggregated and anonymized for internal operations), and we do not use it to develop, improve or train any artificial intelligence or machine learning models. Google Calendar data is <b>never</b> sent to the AI overview feature or any other AI service.</p>
+      <p>If you turn on "Block my prayer times", SalahSlot creates busy events for your prayer times in your primary Google Calendar each day (the next 7 days), calculated from your saved location, and only ever updates or deletes the events it created. Turning it off removes the upcoming ones.</p>
       <p><b>SalahSlot's use and transfer of information received from Google APIs to any other app will adhere to the <a href="https://developers.google.com/terms/api-services-user-data-policy">Google API Services User Data Policy</a>, including the Limited Use requirements.</b></p>
 
       <h2>3. AI overview (Google Gemini)</h2>

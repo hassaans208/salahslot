@@ -107,5 +107,6 @@ class DayState extends ChangeNotifier {
 
   Future<void> disconnectGoogle() => _run(() => app.api.googleDisconnect());
 
+  Future<void> setPrayerBlock(bool on) => _run(() => app.api.setPrayerBlock(on));
   Future<int?> syncGoogle() => _run(() => app.api.googleSync());
 }

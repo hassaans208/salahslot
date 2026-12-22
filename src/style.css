@@ -241,3 +241,17 @@ a.btn-social { display: block; text-align: center; text-decoration: none; paddin
 .pro-trial { width: 100%; display: grid; gap: 2px; padding: 14px; border-radius: 12px; font-size: 1.05rem; font-weight: 800; background: var(--accent); border-color: var(--accent); color: #1b1407; }
 .pro-trial span { font-size: .8rem; font-weight: 600; opacity: .8; }
 .center { text-align: center; }
+
+/* Auto prayer blocker */
+.pblock { border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; margin: 10px 0; background: var(--bg); }
+.pb-switch { display: flex; gap: 10px; align-items: flex-start; cursor: pointer; }
+.pb-switch input { width: 20px; height: 20px; margin-top: 2px; accent-color: var(--brand); flex: none; }
+.free-tag { background: var(--brand); color: var(--brand-ink); font-size: .68rem; font-weight: 700; padding: 1px 7px; border-radius: 999px; vertical-align: 2px; }
+.pb-opts { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px 12px; margin-top: 12px; }
+.pb-opts label { display: grid; gap: 4px; font-size: .85rem; }
+.pb-prayers { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 6px; }
+.pb-opts .tiny { grid-column: 1 / -1; margin: 0; }
+
+.pblock label.pb-switch { display: flex; flex-direction: row; gap: 10px; align-items: flex-start; margin: 0; font-size: .95rem; }
+.pblock .pb-prayers label.chip-check { display: inline-flex; flex-direction: row; align-items: center; gap: 6px; padding: 5px 12px; margin: 0; font-size: .9rem; }
+.pblock .pb-prayers label.chip-check input { margin: 0; }

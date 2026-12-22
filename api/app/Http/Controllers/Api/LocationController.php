@@ -23,6 +23,7 @@ class LocationController extends Controller
             'location_tz' => $v['tz'],
             'location_label' => $v['label'] ?? null,
         ])->save();
+        $this->resyncPrayers($request);
 
         return response()->json(['user' => $request->user()->fresh()->toApi()]);
     }
@@ -32,7 +33,16 @@ class LocationController extends Controller
         $request->user()->forceFill([
             'location_lat' => null, 'location_lng' => null, 'location_tz' => null, 'location_label' => null,
         ])->save();
+        $this->resyncPrayers($request); // no location: the blocks are removed
 
         return response()->json(['user' => $request->user()->fresh()->toApi()]);
+    }
+
+    private function resyncPrayers(Request $request): void
+    {
+        $u = $request->user();
+        if ($u->prayer_block && $u->google_refresh_token) {
+            \App\Jobs\SyncPrayerBlocks::dispatch($u->id);
+        }
     }
 }

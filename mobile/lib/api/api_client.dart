@@ -22,8 +22,16 @@ class ApiUser {
   final String plan; // free | pro
   final bool trial, trialAvailable;
   final DateTime? planEndsAt;
+  final Map<String, dynamic>? prayerBlock; // {enabled, method, madhab, minutes, prayers, synced_at, error}
   ApiUser(this.id, this.name, this.email,
-      {this.location, this.googleEmail, this.plan = 'free', this.trial = false, this.trialAvailable = false, this.planEndsAt});
+      {this.location,
+      this.googleEmail,
+      this.plan = 'free',
+      this.trial = false,
+      this.trialAvailable = false,
+      this.planEndsAt,
+      this.prayerBlock});
+  bool get prayerBlockOn => prayerBlock?['enabled'] == true;
   bool get isPro => plan == 'pro';
   factory ApiUser.fromJson(Map<String, dynamic> j) => ApiUser(
         j['id'] as int,
@@ -37,11 +45,13 @@ class ApiUser {
         planEndsAt: j['plan'] is Map && (j['plan'] as Map)['ends_at'] != null
             ? DateTime.tryParse((j['plan'] as Map)['ends_at'] as String)
             : null,
+        prayerBlock: j['prayer_block'] is Map ? Map<String, dynamic>.from(j['prayer_block'] as Map) : null,
       );
   Map<String, dynamic> toJson() => {
         'id': id, 'name': name, 'email': email, 'location': location,
         'google': googleEmail == null ? null : {'email': googleEmail},
         'plan': {'name': plan, 'trial': trial, 'trial_available': trialAvailable, 'ends_at': planEndsAt?.toIso8601String()},
+        'prayer_block': prayerBlock,
       };
 }
 
@@ -117,6 +127,8 @@ class ApiClient {
       (await _req('POST', '/billing/checkout', {'period': period, 'return': '/'}))['url'] as String;
   Future<ApiUser> startTrial() async => _saveUser(await _req('POST', '/billing/trial'));
   Future<String> billingPortalUrl() async => (await _req('POST', '/billing/portal'))['url'] as String;
+  /// Auto prayer blocker (free). Method/madhab/minutes default on the server from the user's time zone.
+  Future<ApiUser> setPrayerBlock(bool enabled) async => _saveUser(await _req('PUT', '/me/prayer-block', {'enabled': enabled}));
   Future<String> googleConnectUrl() async => (await _req('POST', '/google/connect'))['url'] as String;
   Future<ApiUser> googleDisconnect() async => _saveUser(await _req('DELETE', '/google'));
   Future<int> googleSync() async => (await _req('POST', '/google/sync'))['synced'] as int? ?? 0;

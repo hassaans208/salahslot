@@ -110,6 +110,22 @@
             <button id="gBtn" class="ghost small-btn" type="button">Connect Google Calendar</button>
             <button id="gSync" class="ghost small-btn" type="button" hidden>Sync now</button>
           </div>
+          <div class="pblock">
+            <label class="pb-switch"><input type="checkbox" id="pbOn" /> <span><b>Block my prayer times</b> in Google Calendar <span class="free-tag">Free</span><br /><small class="muted">Adds a busy block for each prayer, every day, so nobody books over salah.</small></span></label>
+            <div id="pbOpts" class="pb-opts" hidden>
+              <label>Method <select id="pbMethod">
+                <option value="Karachi">Karachi (South Asia)</option><option value="MuslimWorldLeague">Muslim World League</option>
+                <option value="NorthAmerica">ISNA (North America)</option><option value="MoonsightingCommittee">Moonsighting Committee</option>
+                <option value="UmmAlQura">Umm al-Qura (Saudi)</option><option value="Dubai">Dubai</option><option value="Kuwait">Kuwait</option>
+                <option value="Qatar">Qatar</option><option value="Egyptian">Egyptian</option><option value="Turkey">Turkey (Diyanet)</option>
+                <option value="Singapore">Singapore / Malaysia</option><option value="Tehran">Tehran</option></select></label>
+              <label>Asr <select id="pbMadhab"><option value="Hanafi">Hanafi (later)</option><option value="Shafi">Shafi, Maliki, Hanbali</option></select></label>
+              <label>Block for (minutes) <select id="pbMinutes"><option>10</option><option>15</option><option selected>20</option><option>30</option><option>45</option></select></label>
+              <div class="pb-prayers" id="pbPrayers"></div>
+              <p class="muted tiny">Friday Dhuhr is blocked as Jumu'ah for at least 60 minutes. Only events SalahSlot created are ever changed.</p>
+            </div>
+            <p id="pbInfo" class="muted tiny" role="status"></p>
+          </div>
           <p id="dayInfo" class="muted small"></p>
           <div id="aiOut"></div>
           <div id="dayList"></div>
