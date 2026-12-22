@@ -382,7 +382,17 @@ class _ProCard extends StatelessWidget {
             const Text('• 50 saved teams (free: 3)\n• 50 people per team (free: 8)\n• 30 AI "My day" overviews a day (free: 3)\n'
                 '• Prayer blocking and Ramadan mode stay free'),
             const SizedBox(height: 16),
-            FilledButton(
+            if (state.user?.trialAvailable ?? false) ...[
+              FilledButton(
+                onPressed: () => Navigator.pop(ctx, 'trial'),
+                style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(54)),
+                child: const Text('Start your free month · no card'),
+              ),
+              const SizedBox(height: 8),
+              const Center(child: Text('or subscribe now')),
+              const SizedBox(height: 8),
+            ],
+            FilledButton.tonal(
               onPressed: () => Navigator.pop(ctx, 'yearly'),
               style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(50)),
               child: const Text(r'$29 per year · save 20%'),
@@ -400,12 +410,35 @@ class _ProCard extends StatelessWidget {
         ),
       ),
     );
+    if (period == 'trial') {
+      try {
+        await state.api.startTrial();
+        await state.refreshUser();
+        if (context.mounted) _snack(context, 'Pro is on, free for 30 days. No card needed.');
+      } catch (e) {
+        if (context.mounted) _snack(context, e);
+      }
+      return;
+    }
     if (period != null && context.mounted) await _open(context, () => state.api.checkoutUrl(period));
   }
 
   @override
   Widget build(BuildContext context) {
-    final pro = state.user?.isPro ?? false;
+    final u = state.user;
+    final pro = u?.isPro ?? false;
+    final trial = u?.trial ?? false;
+    final daysLeft = trial && u?.planEndsAt != null ? u!.planEndsAt!.difference(DateTime.now()).inDays + 1 : 0;
+    if (trial) {
+      return Card(
+        child: ListTile(
+          leading: Icon(Icons.workspace_premium, color: Theme.of(context).colorScheme.primary),
+          title: Text('Pro trial · $daysLeft days left'),
+          subtitle: const Text('Subscribe anytime to keep Pro'),
+          trailing: FilledButton(onPressed: () => _upgrade(context), child: const Text('Subscribe')),
+        ),
+      );
+    }
     return Card(
       child: ListTile(
         leading: Icon(pro ? Icons.workspace_premium : Icons.star_outline, color: Theme.of(context).colorScheme.primary),
@@ -413,7 +446,9 @@ class _ProCard extends StatelessWidget {
         subtitle: Text(pro ? 'Thanks for supporting SalahSlot' : 'More teams, people and AI overviews with Pro'),
         trailing: pro
             ? TextButton(onPressed: () => _open(context, state.api.billingPortalUrl), child: const Text('Manage'))
-            : FilledButton(onPressed: () => _upgrade(context), child: const Text('Go Pro')),
+            : FilledButton(
+                onPressed: () => _upgrade(context),
+                child: Text((u?.trialAvailable ?? false) ? 'Try free' : 'Go Pro')),
       ),
     );
   }

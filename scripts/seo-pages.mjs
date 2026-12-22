@@ -8,7 +8,7 @@ import { CITIES, METHODS, findCity } from '../src/cities.js';
 import { scoreDay, zoned } from '../src/engine.js';
 
 const SITE = 'https://salahslot.avinertech.cloud';
-const CONTACT = 'support@avinertech.cloud'; // change to an inbox you read
+const CONTACT = 'support@avinertech.com';
 const EFFECTIVE = 'December 22, 2026';
 const DIST = path.resolve('dist');
 const template = fs.readFileSync(path.join(DIST, 'index.html'), 'utf8');
@@ -323,6 +323,7 @@ urls.push(page({
       <p>SalahSlot helps you find meeting times across time zones that avoid prayer times. It is provided "as is" by Aviner Technologies. The planner, prayer-time blocking and Ramadan mode are free. An optional paid plan, SalahSlot Pro, adds higher limits.</p>
       <h2>SalahSlot Pro, billing and refunds</h2>
       <p>SalahSlot Pro costs US$3 per month or US$29 per year, plus any applicable taxes, and renews automatically until you cancel. It raises your limits to 50 saved teams, 50 people per team and 30 AI overviews per day (free: 3 teams, 8 people per team, 3 AI overviews per day). Payments are processed by Kelviq, which acts as our merchant of record and reseller: Kelviq's checkout terms also apply and it appears on your statement.</p>
+      <p>New accounts can try Pro free for 30 days, once per account, without entering a card. When the trial ends your account simply returns to the free plan; nothing is charged unless you choose to subscribe.</p>
       <p>You can cancel anytime from "Pro ✓" (Manage billing). Pro stays active until the end of the period you paid for, and then your account returns to the free plan. Nothing is deleted: teams above the free limit stay saved, but you can't add more until you are within the limit. If you're not happy, email us within 14 days of a payment and we'll refund it in full.</p>
       <h2>Prayer time accuracy</h2>
       <p>Prayer times are calculated astronomically and may differ by a few minutes from your local mosque. Check important times yourself.</p>

@@ -35,6 +35,7 @@ return [
             'plan' => env('KELVIQ_PLAN', 'salahslot-pro'),
             'sandbox' => (bool) env('KELVIQ_SANDBOX', true),
         ],
+        'trial_days' => (int) env('PRO_TRIAL_DAYS', 30), // in-app trial, no card, once per account
         'limits' => [
             'free' => ['teams' => (int) env('FREE_TEAMS', 3), 'members' => (int) env('FREE_MEMBERS', 8), 'ai_daily' => (int) env('FREE_AI_DAILY', 3)],
             'pro' => ['teams' => (int) env('PRO_TEAMS', 50), 'members' => (int) env('PRO_MEMBERS', 50), 'ai_daily' => (int) env('PRO_AI_DAILY', 30)],

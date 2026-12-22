@@ -60,6 +60,7 @@ export const api = {
   setLocation: (loc) => request('PUT', '/me/location', loc).then((r) => { session.save(session.token, r.user); return r.user; }),
   clearLocation: () => request('DELETE', '/me/location').then((r) => { session.save(session.token, r.user); return r.user; }),
   checkout: (period) => request('POST', '/billing/checkout', { period, return: location.pathname }).then((r) => r.url),
+  startTrial: () => request('POST', '/billing/trial').then((r) => { session.save(session.token, r.user); return r.user; }),
   billingPortal: () => request('POST', '/billing/portal').then((r) => r.url),
   googleConnect: () => request('POST', '/google/connect').then((r) => r.url),
   googleDisconnect: () => request('DELETE', '/google').then((r) => { session.save(session.token, r.user); return r.user; }),

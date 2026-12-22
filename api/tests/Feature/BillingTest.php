@@ -124,4 +124,30 @@ class BillingTest extends TestCase
             && $r['chargePeriod'] === 'YEARLY' && $r['customerId'] === 'ss_1' && $r['planIdentifier'] === 'salahslot-pro'
             && $r['successUrl'] === 'https://app.test/?upgraded=1' && $r->hasHeader('Authorization', 'Bearer kq_test_server'));
     }
+
+    public function test_free_trial_once_without_card_then_expires(): void
+    {
+        $t = $this->token();
+        $this->withToken($t)->getJson('/api/v1/me')->assertJsonPath('user.plan.trial_available', true);
+        $this->withToken($t)->postJson('/api/v1/billing/trial')->assertOk()
+            ->assertJsonPath('user.plan.name', 'pro')->assertJsonPath('user.plan.trial', true)->assertJsonPath('user.plan.trial_available', false);
+        $this->withToken($t)->postJson('/api/v1/billing/trial')->assertStatus(409);
+
+        $this->travel(31)->days();
+        $u = User::first();
+        $this->assertFalse($u->isPro());
+        $this->withToken($t)->postJson('/api/v1/billing/trial')->assertStatus(409); // still only once
+        $this->withToken($t)->getJson('/api/v1/me')->assertJsonPath('user.plan.name', 'free')->assertJsonPath('user.plan.trial_available', false);
+    }
+
+    public function test_paying_during_trial_switches_to_paid_pro(): void
+    {
+        $t = $this->token();
+        $this->withToken($t)->postJson('/api/v1/billing/trial')->assertOk();
+        $this->webhook($this->sub('subscription.created', 'active'), id: 'evt-trial')->assertOk();
+        $u = User::first();
+        $this->assertTrue($u->isPro());
+        $this->assertFalse($u->onTrial());
+        $this->assertNull($u->plan_ends_at);
+    }
 }

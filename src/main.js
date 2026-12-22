@@ -207,8 +207,10 @@ function renderAccount() {
   const u = session.user;
   $('#acct').textContent = u ? `${u.name} · Sign out` : 'Sign in';
   const pro = u?.plan?.name === 'pro';
+  const trial = !!u?.plan?.trial;
+  const daysLeft = trial && u.plan.ends_at ? Math.max(0, Math.ceil((Date.parse(u.plan.ends_at) - Date.now()) / 864e5)) : 0;
   $('#proBtn').hidden = !u;
-  $('#proBtn').textContent = pro ? 'Pro ✓' : 'Go Pro';
+  $('#proBtn').textContent = trial ? `Pro trial · ${daysLeft}d left` : pro ? 'Pro ✓' : (u?.plan?.trial_available ? 'Try Pro free' : 'Go Pro');
   $('#proBtn').classList.toggle('is-pro', pro);
   $('#renameTeam').hidden = $('#delTeam').hidden = !(u && state.currentTeamId);
   $('#newTeam').textContent = u ? 'New team' : 'Sign in to sync';
@@ -517,15 +519,29 @@ const openPro = (reason) => {
   if (!session.token) return openAuth();
   $('#proReason').textContent = reason || 'More room for bigger teams and busier days.';
   $('#proNote').textContent = '';
+  const canTrial = !!session.user?.plan?.trial_available;
+  $('#proTrial').hidden = $('#proOr').hidden = !canTrial;
   $('#proDialog').showModal();
   track('pro_dialog_open', { reason: reason ? 'limit' : 'button' });
 };
 window.addEventListener('ss:upgrade', (e) => openPro(e.detail));
 $('#proBtn').onclick = async () => {
-  if (session.user?.plan?.name !== 'pro') return openPro();
+  const p = session.user?.plan;
+  if (p?.name !== 'pro' || p?.trial) return openPro(p?.trial ? 'You are on the free Pro trial. Subscribe anytime to keep Pro when it ends.' : undefined);
   try { track('billing_portal_open'); location.href = await api.billingPortal(); } catch (e) { toast(e.message); }
 };
 $('#proClose').onclick = () => $('#proDialog').close();
+$('#proTrial').onclick = async () => {
+  $('#proTrial').disabled = true;
+  try {
+    const u = await api.startTrial();
+    renderAccount();
+    $('#proDialog').close();
+    toast(`Pro is on, free for ${u.plan.trial_days} days. No card needed.`);
+    track('pro_trial_start');
+  } catch (e) { $('#proNote').textContent = e.message; track('pro_trial_failed', { status: e.status || 0 }); }
+  finally { $('#proTrial').disabled = false; }
+};
 document.querySelectorAll('.pro-plan').forEach((b) => {
   b.onclick = async () => {
     const period = b.dataset.period;

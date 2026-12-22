@@ -21,7 +21,7 @@ class BillingController extends Controller
         abort_unless($this->kelviq->enabled(), 503, 'Payments are not set up yet.');
         $v = $request->validate(['period' => ['required', 'in:monthly,yearly'], 'return' => ['nullable', 'string', 'max:200']]);
         $user = $request->user();
-        if ($user->isPro()) {
+        if ($user->isPro() && ! $user->onTrial()) { // trial users can subscribe early
             return response()->json(['message' => 'You already have Pro.'], 409);
         }
         $front = rtrim(config('salahslot.frontend_url'), '/');
@@ -33,6 +33,22 @@ class BillingController extends Controller
         }
 
         return response()->json(['url' => $url]);
+    }
+
+    /** One free month of Pro per account, no card. Falls back to free when it ends. */
+    public function trial(Request $request): JsonResponse
+    {
+        $user = $request->user();
+        if ($user->trial_used_at || $user->isPro()) {
+            return response()->json(['message' => $user->isPro() ? 'You already have Pro.' : 'Your free trial has already been used.'], 409);
+        }
+        $days = (int) config('salahslot.billing.trial_days');
+        $user->forceFill([
+            'plan' => 'pro', 'plan_status' => 'trial', 'plan_period' => null,
+            'plan_renews_at' => null, 'plan_ends_at' => now()->addDays($days), 'trial_used_at' => now(),
+        ])->save();
+
+        return response()->json(['user' => $user->toApi()]);
     }
 
     public function portal(Request $request): JsonResponse

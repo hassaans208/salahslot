@@ -38,6 +38,7 @@ Route::prefix('v1')->group(function () {
         Route::post('meetings/{meeting}/send', [MeetingController::class, 'send'])->middleware('throttle:10,1');
 
         Route::post('billing/checkout', [BillingController::class, 'checkout'])->middleware('throttle:10,1');
+        Route::post('billing/trial', [BillingController::class, 'trial'])->middleware('throttle:5,1');
         Route::post('billing/portal', [BillingController::class, 'portal'])->middleware('throttle:10,1');
 
         Route::put('me/location', [LocationController::class, 'update']);

@@ -21,6 +21,7 @@ class User extends Authenticatable
         return [
             'plan_renews_at' => 'datetime',
             'plan_ends_at' => 'datetime',
+            'trial_used_at' => 'datetime',
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
             'google_refresh_token' => 'encrypted',
@@ -47,6 +48,9 @@ class User extends Authenticatable
                 'period' => $this->plan_period,
                 'renews_at' => $this->plan_renews_at?->toIso8601String(),
                 'ends_at' => $this->plan_ends_at?->toIso8601String(),
+                'trial' => $this->onTrial(),
+                'trial_available' => $this->trial_used_at === null && ! $this->isPro(),
+                'trial_days' => (int) config('salahslot.billing.trial_days'),
                 'limits' => $this->limits(),
             ],
         ];
@@ -56,6 +60,12 @@ class User extends Authenticatable
     public function isPro(): bool
     {
         return $this->plan === 'pro' && (! $this->plan_ends_at || $this->plan_ends_at->isFuture());
+    }
+
+    /** Our own no-card trial (Kelviq trials use status "trialing" and come via the webhook). */
+    public function onTrial(): bool
+    {
+        return $this->isPro() && $this->plan_status === 'trial';
     }
 
     public function limits(): array

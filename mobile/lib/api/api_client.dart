@@ -20,7 +20,10 @@ class ApiUser {
   final Map<String, dynamic>? location; // {lat, lng, tz, label}
   final String? googleEmail;
   final String plan; // free | pro
-  ApiUser(this.id, this.name, this.email, {this.location, this.googleEmail, this.plan = 'free'});
+  final bool trial, trialAvailable;
+  final DateTime? planEndsAt;
+  ApiUser(this.id, this.name, this.email,
+      {this.location, this.googleEmail, this.plan = 'free', this.trial = false, this.trialAvailable = false, this.planEndsAt});
   bool get isPro => plan == 'pro';
   factory ApiUser.fromJson(Map<String, dynamic> j) => ApiUser(
         j['id'] as int,
@@ -29,11 +32,16 @@ class ApiUser {
         location: j['location'] == null ? null : Map<String, dynamic>.from(j['location'] as Map),
         googleEmail: j['google'] == null ? null : (j['google'] as Map)['email'] as String?,
         plan: (j['plan'] is Map ? (j['plan'] as Map)['name'] as String? : null) ?? 'free',
+        trial: j['plan'] is Map && (j['plan'] as Map)['trial'] == true,
+        trialAvailable: j['plan'] is Map && (j['plan'] as Map)['trial_available'] == true,
+        planEndsAt: j['plan'] is Map && (j['plan'] as Map)['ends_at'] != null
+            ? DateTime.tryParse((j['plan'] as Map)['ends_at'] as String)
+            : null,
       );
   Map<String, dynamic> toJson() => {
         'id': id, 'name': name, 'email': email, 'location': location,
         'google': googleEmail == null ? null : {'email': googleEmail},
-        'plan': {'name': plan},
+        'plan': {'name': plan, 'trial': trial, 'trial_available': trialAvailable, 'ends_at': planEndsAt?.toIso8601String()},
       };
 }
 
@@ -107,6 +115,7 @@ class ApiClient {
   /// SalahSlot Pro: hosted Kelviq checkout ('monthly' | 'yearly') and the billing portal.
   Future<String> checkoutUrl(String period) async =>
       (await _req('POST', '/billing/checkout', {'period': period, 'return': '/'}))['url'] as String;
+  Future<ApiUser> startTrial() async => _saveUser(await _req('POST', '/billing/trial'));
   Future<String> billingPortalUrl() async => (await _req('POST', '/billing/portal'))['url'] as String;
   Future<String> googleConnectUrl() async => (await _req('POST', '/google/connect'))['url'] as String;
   Future<ApiUser> googleDisconnect() async => _saveUser(await _req('DELETE', '/google'));
