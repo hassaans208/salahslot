@@ -44,6 +44,7 @@ class _AuthFormState extends State<_AuthForm> {
   final _email = TextEditingController();
   final _pass = TextEditingController();
   bool _signUp = false;
+  bool _showPassword = false;
 
   Future<void> _submit() async {
     if (!_form.currentState!.validate()) return;
@@ -62,15 +63,17 @@ class _AuthFormState extends State<_AuthForm> {
   @override
   Widget build(BuildContext context) {
     final busy = widget.state.busy;
+    final hint = TextStyle(fontSize: 12, color: Theme.of(context).hintColor);
     return Form(
       key: _form,
       child: ListView(padding: const EdgeInsets.all(20), children: [
-        const Text('Save your teams and use them on the website too.'),
-        const SizedBox(height: 16),
-        OutlinedButton.icon(
+        const Text('Sign in to save your teams and sync them with the website and Claude.'),
+        const SizedBox(height: 20),
+        // Clerk (Google / GitHub / Microsoft / email) is the main sign-in, same as the website.
+        FilledButton.icon(
           icon: const Icon(Icons.login),
           label: const Text('Continue with Google, GitHub or Microsoft'),
-          style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(48)),
+          style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(52)),
           onPressed: busy
               ? null
               : () => launchUrl(
@@ -78,50 +81,57 @@ class _AuthFormState extends State<_AuthForm> {
                     mode: LaunchMode.externalApplication,
                   ),
         ),
-        const Padding(
-          padding: EdgeInsets.symmetric(vertical: 12),
-          child: Row(children: [Expanded(child: Divider()), Padding(padding: EdgeInsets.symmetric(horizontal: 8), child: Text('or')), Expanded(child: Divider())]),
-        ),
-        if (_signUp)
-          TextFormField(
-            controller: _name,
-            decoration: const InputDecoration(labelText: 'Name'),
-            textInputAction: TextInputAction.next,
-            validator: (v) => (v == null || v.trim().isEmpty) ? 'Enter your name' : null,
+        const SizedBox(height: 8),
+        Text('Opens a secure sign-in page, then brings you back here.', textAlign: TextAlign.center, style: hint),
+        const SizedBox(height: 8),
+        if (!_showPassword)
+          TextButton(
+            onPressed: busy ? null : () => setState(() => _showPassword = true),
+            child: const Text('Use email and password instead'),
+          )
+        else ...[
+          const Padding(
+            padding: EdgeInsets.symmetric(vertical: 12),
+            child: Row(children: [Expanded(child: Divider()), Padding(padding: EdgeInsets.symmetric(horizontal: 8), child: Text('or')), Expanded(child: Divider())]),
           ),
-        TextFormField(
-          controller: _email,
-          decoration: const InputDecoration(labelText: 'Email'),
-          keyboardType: TextInputType.emailAddress,
-          autofillHints: const [AutofillHints.email],
-          textInputAction: TextInputAction.next,
-          validator: (v) => (v == null || !v.contains('@')) ? 'Enter a valid email' : null,
-        ),
-        TextFormField(
-          controller: _pass,
-          decoration: const InputDecoration(labelText: 'Password'),
-          obscureText: true,
-          autofillHints: [_signUp ? AutofillHints.newPassword : AutofillHints.password],
-          onFieldSubmitted: (_) => _submit(),
-          validator: (v) => (v == null || v.length < 8) ? 'At least 8 characters' : null,
-        ),
-        const SizedBox(height: 20),
-        FilledButton(
-          onPressed: busy ? null : _submit,
-          child: busy
-              ? const SizedBox(height: 18, width: 18, child: CircularProgressIndicator(strokeWidth: 2))
-              : Text(_signUp ? 'Create account' : 'Sign in'),
-        ),
-        TextButton(
-          onPressed: busy ? null : () => setState(() => _signUp = !_signUp),
-          child: Text(_signUp ? 'I already have an account' : 'Create an account'),
-        ),
+          if (_signUp)
+            TextFormField(
+              controller: _name,
+              decoration: const InputDecoration(labelText: 'Name'),
+              textInputAction: TextInputAction.next,
+              validator: (v) => (v == null || v.trim().isEmpty) ? 'Enter your name' : null,
+            ),
+          TextFormField(
+            controller: _email,
+            decoration: const InputDecoration(labelText: 'Email'),
+            keyboardType: TextInputType.emailAddress,
+            autofillHints: const [AutofillHints.email],
+            textInputAction: TextInputAction.next,
+            validator: (v) => (v == null || !v.contains('@')) ? 'Enter a valid email' : null,
+          ),
+          TextFormField(
+            controller: _pass,
+            decoration: const InputDecoration(labelText: 'Password'),
+            obscureText: true,
+            autofillHints: [_signUp ? AutofillHints.newPassword : AutofillHints.password],
+            onFieldSubmitted: (_) => _submit(),
+            validator: (v) => (v == null || v.length < 8) ? 'At least 8 characters' : null,
+          ),
+          const SizedBox(height: 20),
+          OutlinedButton(
+            onPressed: busy ? null : _submit,
+            style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(48)),
+            child: busy
+                ? const SizedBox(height: 18, width: 18, child: CircularProgressIndicator(strokeWidth: 2))
+                : Text(_signUp ? 'Create account' : 'Sign in with password'),
+          ),
+          TextButton(
+            onPressed: busy ? null : () => setState(() => _signUp = !_signUp),
+            child: Text(_signUp ? 'I already have an account' : 'Create an account'),
+          ),
+        ],
         const SizedBox(height: 12),
-        Text(
-          'By continuing you agree to the Terms and Privacy policy.',
-          textAlign: TextAlign.center,
-          style: TextStyle(fontSize: 12, color: Theme.of(context).hintColor),
-        ),
+        Text('By continuing you agree to the Terms and Privacy policy.', textAlign: TextAlign.center, style: hint),
         Row(mainAxisAlignment: MainAxisAlignment.center, children: [
           TextButton(onPressed: () => openWeb('/privacy/'), child: const Text('Privacy policy')),
           TextButton(onPressed: () => openWeb('/terms/'), child: const Text('Terms')),
