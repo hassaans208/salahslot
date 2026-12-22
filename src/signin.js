@@ -67,6 +67,25 @@ async function finish(clerk) {
   }
 }
 
+// Clerk's card blends into our page: our colours, no second card or shadow.
+const css = (v) => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+const appearance = () => ({
+  variables: {
+    colorPrimary: css('--brand'), colorTextOnPrimaryBackground: css('--brand-ink'),
+    colorBackground: css('--card'), colorText: css('--ink'), colorTextSecondary: css('--muted'),
+    colorInputBackground: css('--bg'), colorInputText: css('--ink'), colorNeutral: css('--ink'),
+    borderRadius: '10px', fontFamily: 'inherit', fontSize: '15px',
+  },
+  elements: {
+    rootBox: { width: '100%' },
+    cardBox: { width: '100%', maxWidth: '100%', boxShadow: 'none', border: 'none', background: 'transparent' },
+    card: { boxShadow: 'none', border: 'none', background: 'transparent', padding: '8px 0' },
+    footer: { background: 'transparent' },
+    headerTitle: { fontSize: '1.5rem' },
+  },
+});
+const COPY = { signIn: { start: { title: 'Sign in to SalahSlot', subtitle: 'Your teams and meetings sync across the web, Android and Claude.' } } };
+
 (async () => {
   if (!PK) { status('Google, GitHub and Microsoft sign-in is not set up yet. Use your password for now.'); return; }
   try {
@@ -78,7 +97,14 @@ async function finish(clerk) {
     await clerk.load({ ui: { ClerkUI: window.__internal_ClerkUICtor } });
     if (clerk.isSignedIn) return finish(clerk);
     const here = location.href; // keep ?handoff / ?return through the OAuth round trip
-    clerk.mountSignIn($('#clerk-signin'), { forceRedirectUrl: here, signUpForceRedirectUrl: here });
+    const box = $('#clerk-signin');
+    const mount = () => {
+      box.replaceChildren();
+      clerk.mountSignIn(box, { forceRedirectUrl: here, signUpForceRedirectUrl: here, appearance: appearance(), localization: COPY });
+    };
+    mount();
+    // Re-mount with the new colours when the user flips light/dark
+    $('#themeToggle')?.addEventListener('click', () => setTimeout(() => { clerk.unmountSignIn(box); mount(); }, 0));
     clerk.addListener(({ session: s }) => { if (s) finish(clerk); });
   } catch (e) {
     status(e.message || 'Sign-in could not load. Try again.');

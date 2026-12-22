@@ -21,12 +21,12 @@
   </header>
   <main class="signin-wrap">
     <section class="card signin-card">
-      <h1>Sign in to SalahSlot</h1>
-      <p class="muted" id="lead">Continue with Google, GitHub or Microsoft. Your teams and meetings sync across the website, the Android app and Claude.</p>
-      <div id="clerk-signin"></div>
+      <div id="clerk-signin"><p class="si-loading muted">Loading sign-in…</p></div>
       <p id="status" class="muted small" role="status"></p>
-      <p class="muted small">Prefer email and password? <a href="/?signin=password">Use your SalahSlot password</a>.</p>
-      <p class="muted tiny">By continuing you agree to the <a href="/terms/">Terms</a> and <a href="/privacy/">Privacy policy</a>.</p>
+      <div class="si-foot">
+        <p class="muted small">Prefer your SalahSlot password? <a href="/?signin=password">Sign in with password</a></p>
+        <p class="muted tiny">By continuing you agree to the <a href="/terms/">Terms</a> and <a href="/privacy/">Privacy policy</a>.</p>
+      </div>
     </section>
   </main>
   <script type="module" src="/src/signin.js"></script>
