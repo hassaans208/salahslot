@@ -6,6 +6,7 @@ export class ApiError extends Error {
     const first = body?.errors && Object.values(body.errors)[0]?.[0];
     super(first || body?.message || `SalahSlot API error ${status}`);
     this.status = status;
+    this.code = body?.code; // "upgrade_required" when a free-plan limit is hit
   }
 }
 

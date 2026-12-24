@@ -23,6 +23,8 @@ class User extends Authenticatable
             'plan_ends_at' => 'datetime',
             'trial_used_at' => 'datetime',
             'prayer_block' => 'boolean',
+            'promo_opt_out' => 'boolean',
+            'trial_notices' => 'array',
             'prayer_list' => 'array',
             'prayer_synced_at' => 'datetime',
             'email_verified_at' => 'datetime',
@@ -46,6 +48,7 @@ class User extends Authenticatable
                 'tz' => $this->location_tz, 'label' => $this->location_label,
             ] : null,
             'google' => $this->google_connected_at ? ['email' => $this->google_email] : null,
+            'promo_opt_out' => (bool) $this->promo_opt_out,
             'prayer_block' => [
                 'enabled' => (bool) $this->prayer_block,
                 'method' => $this->prayer_method ?: \App\Services\PrayerTimes::defaultsFor($this->location_tz)['method'],

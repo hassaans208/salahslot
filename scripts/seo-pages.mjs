@@ -208,10 +208,58 @@ urls.push(page({
     </section>
     <section class="content" id="faq">
       <h2>FAQ</h2>
-      <details><summary>How are prayer times calculated?</summary><p>With the open-source Adhan astronomical library, using the method common in each city (Umm al-Qura for Saudi Arabia, Karachi for Pakistan, Egyptian for Egypt, ISNA for North America, and so on). You can change the method and Asr madhab per person. Local mosque timetables can differ by a few minutes, which the prayer buffer covers.</p></details><details><summary>Do I need an account?</summary><p>No. The planner works fully in your browser. Sign in only if you want your teams and meetings synced between the website and the Android app.</p></details><details><summary>Is my team's data stored anywhere?</summary><p>Without an account, only in your own browser and in share links you create. With an account, your teams and meetings are stored on our server so they sync to your phone, and you can delete your account at any time.</p></details><details><summary>What does Ramadan mode do?</summary><p>It blocks 30 minutes before Maghrib to 60 minutes after it, so nobody gets a call at iftar.</p></details><details><summary>How does Jumu'ah work?</summary><p>On Fridays, about 75 minutes around Dhuhr are blocked in each city for people who pray. In most Gulf countries Friday is also the weekend, which the planner respects.</p></details><details><summary>Can I add Google Meet or Teams links?</summary><p>Yes. Paste any Google Meet, Microsoft Teams or Zoom link when you schedule. Invite emails include a join button and a calendar file.</p></details><details><summary>Is it free?</summary><p>Yes. SalahSlot is free, built by Aviner Technologies.</p></details>
+      <details><summary>How are prayer times calculated?</summary><p>With the open-source Adhan astronomical library, using the method common in each city (Umm al-Qura for Saudi Arabia, Karachi for Pakistan, Egyptian for Egypt, ISNA for North America, and so on). You can change the method and Asr madhab per person. Local mosque timetables can differ by a few minutes, which the prayer buffer covers.</p></details><details><summary>Do I need an account?</summary><p>No. The planner works fully in your browser. Sign in only if you want your teams and meetings synced between the website and the Android app.</p></details><details><summary>Is my team's data stored anywhere?</summary><p>Without an account, only in your own browser and in share links you create. With an account, your teams and meetings are stored on our server so they sync to your phone, and you can delete your account at any time.</p></details><details><summary>What does Ramadan mode do?</summary><p>It blocks 30 minutes before Maghrib to 60 minutes after it, so nobody gets a call at iftar.</p></details><details><summary>How does Jumu'ah work?</summary><p>On Fridays, about 75 minutes around Dhuhr are blocked in each city for people who pray. In most Gulf countries Friday is also the weekend, which the planner respects.</p></details><details><summary>Can I add Google Meet or Teams links?</summary><p>Yes. Paste any Google Meet, Microsoft Teams or Zoom link when you schedule. Invite emails include a join button and a calendar file.</p></details><details><summary>Is it free?</summary><p>The planner, Ramadan mode and blocking your prayer times in Google Calendar are free. SalahSlot Pro ($3/month or $29/year, with a free month and no card needed) adds 50 teams, 50 people per team and 30 AI overviews a day. Built by Aviner Technologies.</p></details><details><summary>Can I use SalahSlot in Claude?</summary><p>Yes. Add the SalahSlot connector in Claude and ask it to find meeting times, add teammates, schedule meetings or block your prayer times. <a href="/claude/">Set it up</a>.</p></details>
     </section>`,
   breadcrumbs: [['SalahSlot', '/'], ['How it works', '/about/']],
-  extraLd: [{"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "How are prayer times calculated?", "acceptedAnswer": {"@type": "Answer", "text": "With the open-source Adhan astronomical library, using the method common in each city (Umm al-Qura for Saudi Arabia, Karachi for Pakistan, Egyptian for Egypt, ISNA for North America, and so on). You can change the method and Asr madhab per person. Local mosque timetables can differ by a few minutes, which the prayer buffer covers."}}, {"@type": "Question", "name": "Do I need an account?", "acceptedAnswer": {"@type": "Answer", "text": "No. The planner works fully in your browser. Sign in only if you want your teams and meetings synced between the website and the Android app."}}, {"@type": "Question", "name": "Is my team's data stored anywhere?", "acceptedAnswer": {"@type": "Answer", "text": "Without an account, only in your own browser and in share links you create. With an account, your teams and meetings are stored on our server so they sync to your phone, and you can delete your account at any time."}}, {"@type": "Question", "name": "What does Ramadan mode do?", "acceptedAnswer": {"@type": "Answer", "text": "It blocks 30 minutes before Maghrib to 60 minutes after it, so nobody gets a call at iftar."}}, {"@type": "Question", "name": "How does Jumu'ah work?", "acceptedAnswer": {"@type": "Answer", "text": "On Fridays, about 75 minutes around Dhuhr are blocked in each city for people who pray. In most Gulf countries Friday is also the weekend, which the planner respects."}}, {"@type": "Question", "name": "Can I add Google Meet or Teams links?", "acceptedAnswer": {"@type": "Answer", "text": "Yes. Paste any Google Meet, Microsoft Teams or Zoom link when you schedule. Invite emails include a join button and a calendar file."}}, {"@type": "Question", "name": "Is it free?", "acceptedAnswer": {"@type": "Answer", "text": "Yes. SalahSlot is free, built by Aviner Technologies."}}]}],
+  extraLd: [{"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "How are prayer times calculated?", "acceptedAnswer": {"@type": "Answer", "text": "With the open-source Adhan astronomical library, using the method common in each city (Umm al-Qura for Saudi Arabia, Karachi for Pakistan, Egyptian for Egypt, ISNA for North America, and so on). You can change the method and Asr madhab per person. Local mosque timetables can differ by a few minutes, which the prayer buffer covers."}}, {"@type": "Question", "name": "Do I need an account?", "acceptedAnswer": {"@type": "Answer", "text": "No. The planner works fully in your browser. Sign in only if you want your teams and meetings synced between the website and the Android app."}}, {"@type": "Question", "name": "Is my team's data stored anywhere?", "acceptedAnswer": {"@type": "Answer", "text": "Without an account, only in your own browser and in share links you create. With an account, your teams and meetings are stored on our server so they sync to your phone, and you can delete your account at any time."}}, {"@type": "Question", "name": "What does Ramadan mode do?", "acceptedAnswer": {"@type": "Answer", "text": "It blocks 30 minutes before Maghrib to 60 minutes after it, so nobody gets a call at iftar."}}, {"@type": "Question", "name": "How does Jumu'ah work?", "acceptedAnswer": {"@type": "Answer", "text": "On Fridays, about 75 minutes around Dhuhr are blocked in each city for people who pray. In most Gulf countries Friday is also the weekend, which the planner respects."}}, {"@type": "Question", "name": "Can I add Google Meet or Teams links?", "acceptedAnswer": {"@type": "Answer", "text": "Yes. Paste any Google Meet, Microsoft Teams or Zoom link when you schedule. Invite emails include a join button and a calendar file."}}, {"@type": "Question", "name": "Is it free?", "acceptedAnswer": {"@type": "Answer", "text": "The planner, Ramadan mode and blocking your prayer times in Google Calendar are free. SalahSlot Pro ($3/month or $29/year, with a free month and no card needed) adds 50 teams, 50 people per team and 30 AI overviews a day."}}, {"@type": "Question", "name": "Can I use SalahSlot in Claude?", "acceptedAnswer": {"@type": "Answer", "text": "Yes. Add the SalahSlot connector in Claude and ask it to find meeting times, add teammates, schedule meetings or block your prayer times."}}]}],
+}));
+
+urls.push(page({
+  urlPath: '/claude/', contentOnly: true, nav: '/claude/',
+  title: 'SalahSlot for Claude | Plan Meetings Around Prayer Times in Claude',
+  description: 'Add the SalahSlot connector to Claude: find meeting times across time zones that avoid prayer times, manage your team, schedule meetings and block your prayer times in Google Calendar.',
+  h1: 'SalahSlot in Claude',
+  intro: 'Ask Claude in plain words, like "Find 45 minutes this week for my design team that avoids Asr and Jumu\'ah", and it plans with your real SalahSlot teams, meetings and calendar.',
+  body: `
+    <section class="content pair">
+      <h2>Connect in one minute</h2>
+      <ol class="steps">
+        <li>In Claude, open <b>Settings → Connectors</b> and choose <b>Add custom connector</b>. Menu names can vary slightly between plans.</li>
+        <li>Name it <b>SalahSlot</b> and paste this URL:<br /><input class="copy-url" readonly value="https://mcp-salahslot.avinertech.cloud/mcp" aria-label="SalahSlot connector URL" /></li>
+        <li>Click <b>Connect</b> and sign in with Google, GitHub, Microsoft or your SalahSlot password. Your teams and meetings appear in Claude right away.</li>
+      </ol>
+      <p class="muted small">Claude only gets access to your SalahSlot account, through a token you can revoke by removing the connector. It never sees your password.</p>
+    </section>
+    <section class="content">
+      <h2>What you can ask</h2>
+      <ul class="feature-list">
+        <li><b>"Find a time for my team next Tuesday"</b>: best slots across everyone's time zone, working hours and prayer times, with each person's local time.</li>
+        <li><b>"Add Aisha in Riyadh, 9 to 5"</b>: create teams, add, edit or remove people.</li>
+        <li><b>"Schedule it with this Meet link and email everyone"</b>: meetings with Google Meet, Teams or Zoom links and email invites (Claude asks before sending).</li>
+        <li><b>"What's my day look like?"</b>: your meetings plus Google Calendar, and an AI overview.</li>
+        <li><b>"Block my prayer times in my calendar"</b>: busy events for each prayer, every day, free.</li>
+        <li><b>"What plan am I on?"</b>, <b>"Start my free Pro month"</b>, <b>"Upgrade me to Pro"</b>: plan, trial and a secure checkout link.</li>
+        <li><b>"Stop SalahSlot offer emails"</b>: turns off offer and trial-reminder emails.</li>
+      </ul>
+    </section>
+    <section class="content">
+      <h2>Free and Pro in Claude</h2>
+      <table class="plan-table">
+        <thead><tr><th></th><th>Free</th><th>Pro</th></tr></thead>
+        <tbody>
+          <tr><td>Find times, schedule, invites</td><td>✓</td><td>✓</td></tr>
+          <tr><td>Block prayer times in Google Calendar</td><td>✓</td><td>✓</td></tr>
+          <tr><td>Ramadan mode</td><td>✓</td><td>✓</td></tr>
+          <tr><td>Saved teams</td><td>3</td><td>50</td></tr>
+          <tr><td>People per team</td><td>8</td><td>50</td></tr>
+          <tr><td>AI day overviews</td><td>3 a day</td><td>30 a day</td></tr>
+        </tbody>
+      </table>
+      <p>Pro is $3/month or $29/year, and every account can <a href="/?trial=1">try Pro free for a month without a card</a>.</p>
+      <p class="muted small">SalahSlot never adds ads or offers to Claude's answers. You only see plan details when you ask, or when a free-plan limit stops an action.</p>
+      <p><a class="btn-app big-cta" href="/">Open SalahSlot</a></p>
+    </section>`,
+  breadcrumbs: [['SalahSlot', '/'], ['SalahSlot in Claude', '/claude/']],
 }));
 
 urls.push(page({
@@ -276,6 +324,9 @@ urls.push(page({
       <p>We do not use Google user data for advertising, we do not sell it, we do not let humans read it (except with your explicit permission, for security reasons, to comply with law, or when it is aggregated and anonymized for internal operations), and we do not use it to develop, improve or train any artificial intelligence or machine learning models. Google Calendar data is <b>never</b> sent to the AI overview feature or any other AI service.</p>
       <p>If you turn on "Block my prayer times", SalahSlot creates busy events for your prayer times in your primary Google Calendar each day (the next 7 days), calculated from your saved location, and only ever updates or deletes the events it created. Turning it off removes the upcoming ones.</p>
       <p><b>SalahSlot's use and transfer of information received from Google APIs to any other app will adhere to the <a href="https://developers.google.com/terms/api-services-user-data-policy">Google API Services User Data Policy</a>, including the Limited Use requirements.</b></p>
+
+      <h2>Claude connector</h2>
+      <p>If you add SalahSlot to Claude, Claude can use your SalahSlot account through a revocable access token (we never see your Claude conversations or password). The connector only reads and changes your SalahSlot teams, meetings, plan and settings when Claude calls one of its tools on your behalf. Remove the connector in Claude to revoke access.</p>
 
       <h2>3. AI overview (Google Gemini)</h2>
       <p>The optional "AI overview" button sends a summary request to the Google Gemini API. It includes only your SalahSlot meetings for that day (meeting titles, times, length, attendee names and cities) and your prayer times. It never includes email addresses, meeting links, or any Google Calendar data. Gemini's processing is governed by Google's Gemini API terms. Summaries are cached on our server until your schedule changes, for at most 7 days.</p>

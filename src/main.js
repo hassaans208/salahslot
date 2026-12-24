@@ -300,7 +300,7 @@ const openPasswordAuth = () => { setAuthMode(false); $('#authDialog').showModal(
 const openAuth = () => {
   if (!import.meta.env.VITE_CLERK_PUBLISHABLE_KEY) return openPasswordAuth();
   track('signin_redirect');
-  location.href = '/signin/?return=' + encodeURIComponent(location.pathname + location.hash);
+  location.href = '/signin/?return=' + encodeURIComponent(location.pathname + location.search + location.hash);
 };
 if (import.meta.env.VITE_CLERK_PUBLISHABLE_KEY) $('#socialBtn').hidden = false;
 if (new URLSearchParams(location.search).get('signin') === 'password') {
@@ -413,6 +413,7 @@ function renderDayCard() {
   $('#gBtn').textContent = u.google ? `Google: ${u.google.email} · disconnect` : 'Connect Google Calendar';
   $('#gSync').hidden = !u.google;
   renderPrayerBlock(u);
+  renderPromoPref();
 }
 
 // ---- Auto prayer blocker (free) ----
@@ -599,3 +600,40 @@ if (new URLSearchParams(location.search).get('upgraded') === '1') {
   };
   if (session.token) setTimeout(check, 1500);
 }
+
+// ---- Links from Claude, emails and the Claude page: ?trial=1 ?pro=1 ?connect=google ?prayerblock=1 ?prefs=1 ----
+(() => {
+  const q = new URLSearchParams(location.search);
+  const action = ['trial', 'pro', 'connect', 'prayerblock', 'prefs'].find((k) => q.has(k));
+  if (!action) return;
+  if (!session.token) return openAuth(); // returns here with the same link after sign-in
+  ['trial', 'pro', 'connect', 'prayerblock', 'prefs'].forEach((k) => q.delete(k));
+  history.replaceState(null, '', location.pathname + (q.toString() ? `?${q}` : '') + location.hash);
+  track('deep_link', { action });
+  const focus = (sel) => setTimeout(() => {
+    const el = $(sel); if (!el) return;
+    el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    el.classList.add('flash'); setTimeout(() => el.classList.remove('flash'), 2200);
+  }, 400);
+  const p = session.user?.plan;
+  if (action === 'trial' || action === 'pro') {
+    if (p?.name === 'pro' && !p?.trial) return toast('You already have Pro. Thank you!');
+    return openPro();
+  }
+  if (action === 'connect') {
+    if (session.user?.google) { toast('Google Calendar is already connected'); return focus('.pblock'); }
+    return $('#gBtn').click();
+  }
+  if (action === 'prayerblock') return focus('.pblock');
+  if (action === 'prefs') return focus('#promoPref');
+})();
+
+// ---- "Don't promote" preference (hides offers in Claude and stops trial emails) ----
+function renderPromoPref() {
+  const box = $('#promoOptOut'); if (!box) return;
+  box.checked = !!session.user?.promo_opt_out;
+}
+$('#promoOptOut').onchange = async () => {
+  try { await api.setPreferences({ promo_opt_out: $('#promoOptOut').checked }); toast($('#promoOptOut').checked ? 'No more offers or tips. You can turn this back on anytime.' : 'Tips are back on'); track('promo_opt_out', { on: $('#promoOptOut').checked }); }
+  catch (e) { toast(e.message); renderPromoPref(); }
+};

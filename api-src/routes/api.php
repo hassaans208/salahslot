@@ -3,6 +3,7 @@
 use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\BillingController;
 use App\Http\Controllers\Api\PrayerBlockController;
+use App\Http\Controllers\Api\PreferencesController;
 use App\Http\Controllers\Api\ClerkAuthController;
 use App\Http\Controllers\Api\DayController;
 use App\Http\Controllers\Api\GoogleController;
@@ -42,6 +43,7 @@ Route::prefix('v1')->group(function () {
         Route::post('billing/trial', [BillingController::class, 'trial'])->middleware('throttle:5,1');
         Route::post('billing/portal', [BillingController::class, 'portal'])->middleware('throttle:10,1');
 
+        Route::put('me/preferences', [PreferencesController::class, 'update'])->middleware('throttle:20,1');
         Route::put('me/prayer-block', [PrayerBlockController::class, 'update'])->middleware('throttle:20,1');
         Route::put('me/location', [LocationController::class, 'update']);
         Route::delete('me/location', [LocationController::class, 'destroy']);

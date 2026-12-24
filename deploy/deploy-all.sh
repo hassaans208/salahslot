@@ -21,7 +21,7 @@ npm test
 npm run build
 
 step "Connector (MCP): tests against a mock are in mcp/test; sync prayer engine"
-(cd mcp && npm run sync-engine && npm ci --no-audit --no-fund >/dev/null)
+(cd mcp && npm run sync-engine && npm ci --no-audit --no-fund >/dev/null && node --test test/promo.test.js test/tools-promo.test.js)
 
 step "Android: analyze, test, build APK (production API)"
 (cd mobile && ./setup.sh)
@@ -55,7 +55,7 @@ perl -pi -e 'BEGIN { open my $f, "<", "/tmp/salahslot-csp.txt" or die; $c = <$f>
 # Emails go through the queue worker
 php artisan queue:restart || true
 # Auto prayer blocker: hourly, each user refreshed about once a day (idempotent)
-echo "23 * * * * www-data cd $R/api && /usr/bin/php artisan prayers:sync >> /dev/null 2>&1" > /etc/cron.d/salahslot-prayers
+printf '%s\n' "23 * * * * www-data cd $R/api && /usr/bin/php artisan prayers:sync >> /dev/null 2>&1" "41 * * * * www-data cd $R/api && /usr/bin/php artisan trials:notify >> /dev/null 2>&1" > /etc/cron.d/salahslot-prayers
 systemctl is-enabled salahslot-queue >/dev/null 2>&1 && systemctl restart salahslot-queue || echo "NOTE: queue worker not installed yet (see deploy/PHASE1.md)"
 # Connector: install production deps and restart (skipped until the one-time setup in mcp/README.md is done)
 if systemctl list-unit-files | grep -q salahslot-mcp; then

@@ -1,6 +1,7 @@
 // SalahSlot tools for Claude. Every call runs as the signed-in user against the central SalahSlot API.
 import { z } from 'zod';
-import { call } from './api.js';
+import { call, ApiError } from './api.js';
+import { promoLinks, WEB } from './promo.js';
 import { CITIES, findCity } from './lib/cities.js';
 import { scoreDay, bestSlots, zoned, zonedToUtc, memberStatus, PRAYER_LABEL } from './lib/engine.js';
 
@@ -56,7 +57,45 @@ function findMember(team, name) {
   return i >= 0 ? i : list.findIndex((m) => m.name.toLowerCase().includes(n));
 }
 
+// The signed-in user's plan and setup, cached briefly so the footer doesn't add an API call to every reply.
+const meCache = new Map();
+async function me(token, fresh = false) {
+  const hit = meCache.get(token);
+  if (!fresh && hit && Date.now() - hit.at < 60_000) return hit.user;
+  const user = (await call(token, 'GET', '/me')).user;
+  meCache.set(token, { at: Date.now(), user });
+  if (meCache.size > 5000) meCache.delete(meCache.keys().next().value);
+  return user;
+}
+const forget = (token) => meCache.delete(token);
+
+/**
+ * Wraps every tool. Results are returned as-is (no promotional content, per the Connectors Directory policy).
+ * Only when the API refuses an action because of a plan limit does the error say how to raise the limit.
+ */
+function wrap(name, handler) {
+  return async (args, extra) => {
+    const token = tok(extra);
+    let result;
+    try {
+      result = await handler(args, extra);
+    } catch (e) {
+      if (e instanceof ApiError && e.code === 'upgrade_required') {
+        const u = await me(token).catch(() => null);
+        const hint = u && !u.promo_opt_out
+          ? `\n\nTo raise this limit: ${u.plan?.trial_available ? `free 30-day Pro trial, no card: ${WEB}/?trial=1` : `SalahSlot Pro: ${WEB}/?pro=1`}`
+          : '';
+        return fail(e.message + hint);
+      }
+      throw e;
+    }
+    return result;
+  };
+}
+
 export function registerTools(server) {
+  const register = server.registerTool.bind(server);
+  server = { registerTool: (name, def, handler) => register(name, def, wrap(name, handler)) };
   server.registerTool('list_teams', {
     title: 'List teams',
     description: 'List the signed-in user\'s SalahSlot teams with their member counts. Call this first to get a team_id.',
@@ -306,6 +345,106 @@ export function registerTools(server) {
       meetings: d.meetings.map((m) => ({ meeting_id: m.id, title: m.title, start: m.local_start, length_minutes: m.length, link: m.link, attendees: m.attendees.map((x) => `${x.name} (${x.city}, ${x.local})`) })),
       google_calendar: d.google ? { connected_as: d.google.email, error: d.google.error, events: d.events.filter((e) => !e.from_salahslot).map((e) => ({ title: e.title, start: e.local_start, end: e.local_end, all_day: e.all_day })) } : 'not connected',
     });
+  });
+
+  // ---- Account, Pro and prayer blocking ----
+  server.registerTool('my_plan', {
+    title: 'My SalahSlot plan',
+    description: 'The user\'s plan (Free, Pro or Pro trial), limits, trial status, and whether Google Calendar and prayer-time blocking are set up. Use when they ask about their plan, limits, Pro, or billing.',
+    inputSchema: {},
+    annotations: { readOnlyHint: true, openWorldHint: false },
+  }, async (_a, extra) => {
+    const u = await me(tok(extra), true);
+    const p = u.plan || {};
+    return text({
+      plan: p.trial ? 'pro_trial' : p.name,
+      trial_ends_at: p.trial ? p.ends_at : undefined,
+      renews_at: p.name === 'pro' && !p.trial ? p.renews_at : undefined,
+      cancels_at: p.name === 'pro' && !p.trial && p.ends_at ? p.ends_at : undefined,
+      limits: p.limits,
+      free_trial_available: !!p.trial_available,
+      google_calendar: u.google ? `connected (${u.google.email})` : 'not connected',
+      prayer_blocking: u.prayer_block?.enabled ? 'on' : 'off',
+      setup_links: promoLinks(u).map((l) => ({ label: l.label, url: l.url })),
+      pricing: 'SalahSlot Pro: $3/month or $29/year. Prayer blocking, Ramadan mode and the planner are free.',
+    });
+  });
+
+  server.registerTool('start_free_trial', {
+    title: 'Start free Pro trial',
+    description: 'Start the user\'s free 30-day SalahSlot Pro trial. No card, once per account, ends automatically (nothing is charged). Only call when the user asks to start the trial.',
+    inputSchema: {},
+    annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: false },
+  }, async (_a, extra) => {
+    const r = await call(tok(extra), 'POST', '/billing/trial');
+    forget(tok(extra));
+    return text({ started: true, plan: 'pro_trial', ends_at: r.user.plan.ends_at, limits: r.user.plan.limits, note: 'No card needed. It returns to Free automatically when the trial ends.' });
+  });
+
+  server.registerTool('upgrade_to_pro', {
+    title: 'Upgrade to Pro (checkout link)',
+    description: 'Create a secure Kelviq checkout link for SalahSlot Pro. Returns a URL the user opens to pay; this tool does not take payment itself.',
+    inputSchema: { period: z.enum(['monthly', 'yearly']).default('monthly').describe('monthly = $3/month, yearly = $29/year') },
+    annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: true },
+  }, async ({ period }, extra) => {
+    const r = await call(tok(extra), 'POST', '/billing/checkout', { period, return: '/' });
+    return text(`Checkout link for SalahSlot Pro (${period === 'yearly' ? '$29/year' : '$3/month'}): [Open secure checkout](${r.url})\nPro turns on automatically a few seconds after payment.`);
+  });
+
+  server.registerTool('manage_billing', {
+    title: 'Manage billing',
+    description: 'Get a link to the billing portal to update the card, change plan or cancel SalahSlot Pro.',
+    inputSchema: {},
+    annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: true },
+  }, async (_a, extra) => {
+    const r = await call(tok(extra), 'POST', '/billing/portal');
+    return text(`[Open SalahSlot billing](${r.url}) to update the card, switch plan or cancel. Pro stays active until the end of the paid period.`);
+  });
+
+  server.registerTool('set_prayer_block', {
+    title: 'Block prayer times in Google Calendar',
+    description: 'Turn automatic prayer-time blocking on or off (free). When on, SalahSlot adds a busy event for each prayer in the user\'s Google Calendar for the next 7 days and keeps it updated. Needs location and Google Calendar connected in SalahSlot.',
+    inputSchema: {
+      enabled: z.boolean(),
+      minutes: z.number().int().min(5).max(60).optional().describe('Length of each block, default 20'),
+      prayers: z.array(z.enum(['fajr', 'dhuhr', 'asr', 'maghrib', 'isha'])).min(1).optional(),
+    },
+    annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: true },
+  }, async ({ enabled, minutes, prayers }, extra) => {
+    try {
+      const r = await call(tok(extra), 'PUT', '/me/prayer-block', { enabled, minutes, prayers });
+      forget(tok(extra));
+      const pb = r.user.prayer_block;
+      return text({ prayer_blocking: pb.enabled ? 'on' : 'off', method: pb.method, asr: pb.madhab, minutes: pb.minutes, prayers: pb.prayers,
+        note: pb.enabled ? 'Busy blocks for the next 7 days will appear in Google Calendar within a minute.' : 'Upcoming prayer blocks will be removed.' });
+    } catch (e) {
+      if (e.status === 422) return fail(`${e.message} Set it up here: [My day in SalahSlot](${WEB}/?prayerblock=1)`);
+      throw e;
+    }
+  });
+
+  server.registerTool('ai_day_overview', {
+    title: 'AI overview of my day',
+    description: 'A short AI summary (Google Gemini) of the user\'s SalahSlot meetings for a date, planned around prayer times. Uses one of the daily AI overviews (Free: 3 a day, Pro: 30 a day).',
+    inputSchema: {
+      date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+      timezone: z.string().describe('IANA zone, e.g. "Asia/Karachi"'),
+    },
+    annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: true },
+  }, async ({ date, timezone }, extra) => {
+    const r = await call(tok(extra), 'POST', '/ai/overview', { date, tz: timezone });
+    return text({ date, overview: r.overview ?? r.text ?? r, cached: r.cached });
+  });
+
+  server.registerTool('set_offer_emails', {
+    title: 'Offer emails on or off',
+    description: 'Turn SalahSlot offer and trial-reminder emails on or off for the signed-in user.',
+    inputSchema: { enabled: z.boolean().describe('false = stop offer and trial-reminder emails') },
+    annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: false },
+  }, async ({ enabled }, extra) => {
+    await call(tok(extra), 'PUT', '/me/preferences', { promo_opt_out: !enabled });
+    forget(tok(extra));
+    return text({ offer_emails: enabled ? 'on' : 'off' });
   });
 
   server.registerTool('list_cities', {
